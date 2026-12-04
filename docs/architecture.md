@@ -1,0 +1,103 @@
+# Regent Architecture: King → Regent → Intel Spies → Short-Lived Ministers
+
+**Regent** (`regent`) is a zero-telemetry, ToS-safe orchestration control plane that plugs into `agent-sandbox` (`devvm` + `nono` + host-only `varlock` + `mcp-gateway`) or `gondolin`.
+
+---
+
+## 1. The Core Separation of Concerns
+
+**Spies gather intelligence (cheap, fast, read-only). Regent makes all strategic decisions and advises the King.**
+
+```text
+┌────────────────────────────────────────────────────────────────────────────┐
+│  YOU ("The King") — Chat-First Control Plane UI                            │
+│   • CENTER (Primary): Chat with Regent — tells you what needs your         │
+│     attention MOST right now and what it recommends                        │
+│   • LEFT RAIL: Regent-Prioritized Backlog + Active Minister Sessions       │
+│   • RIGHT RAIL: Regent-Curated Decision Queue + Intel Spies + PTY / MCP    │
+└────────────────────────────────────┬───────────────────────────────────────┘
+                                     │
+                    Immutable Verbatim Task Envelopes
+                  (System-enforced: zero telephone game)
+                                     │
+┌────────────────────────────────────▼───────────────────────────────────────┐
+│  REGENT (Single Strategic Brain — Large Reasoning Model)                   │
+│   • Consumes structured Intelligence Briefs from all Spies + Ministers     │
+│   • Decides how to modify, supersede, and prioritize Decision Cards        │
+│   • Decides Backlog priorities (P0–P3) based on Spy research               │
+│   • Proactively briefs you on what needs your attention most + recommends  │
+│   • Dispatches top-priority work & reaps finished Ministers                │
+└───────┬────────────────────────────┬────────────────────────────┬──────────┘
+        │ (Intel Briefs UP)          │ (Intel Briefs UP)          │ (Intel Briefs UP)
+        ▼                            ▼                            ▼
+┌───────────────────┐    ┌────────────────────────┐    ┌─────────────────────┐
+│ MONITOR SPY       │    │ DECISION CONTEXT SPY   │    │ BACKLOG SCOUT SPY   │
+│ (Haiku / Flash)   │    │ (Haiku / Flash)        │    │ (Haiku / Flash)     │
+│ • Polls Ministers │    │ • Gathers fresh context│    │ • Researches queued │
+│ • Detects stuck/  │    │   for all Decision     │    │   Backlog tasks,    │
+│   looping agents  │    │   Cards & flags which  │    │   codebase impact & │
+│ • Non-interrupting│    │   ones look stale      │    │   dependencies      │
+│   side-note Q&A   │    │ • Reports to Regent    │    │ • Reports to Regent │
+└─────────┬─────────┘    └────────────────────────┘    └─────────────────────┘
+          │ (non-interrupting side-note queries & transcript reads)
+          ▼
+┌────────────────────────────────────────────────────────────────────────────┐
+│  SHORT-LIVED MINISTERS (1 Task = 1 Isolated Session, Reaped on Completion) │
+│   • Unmodified `claude` / `codex` / `agy` CLIs inside devvm + nono         │
+│   • Per-session RAM cgroup cap + Host-Side MCP Capability Gateway          │
+└────────────────────────────────────────────────────────────────────────────┘
+```
+
+---
+
+## 2. Event-Driven Intel Spies (Zero Token-Wasting Polling)
+
+All Spies run on fast/cheap models (`Haiku`, `Flash-Lite`, `mini`) and **never spin in tight polling loops**. They wake **only on concrete system events** (transcript delta, stall watchdog, git/PR event, backlog change, decision update) and hand structured Intelligence Briefs up to Regent:
+
+| Spy | Trigger Events (Event-Driven) | What It Does (Legwork Only) | What It Never Does |
+| :--- | :--- | :--- | :--- |
+| **Monitor Spy** | Transcript activity delta or stall watchdog timer | Watches Minister progress, asks **non-interrupting side-note questions**, detects stuck/looping sessions, briefs Regent | Never kills sessions or interrupts active turns |
+| **Decision Context Spy** | New/answered Decision Card or Minister milestone event | Gathers codebase/session context for pending cards and flags outdated/superseded cards to Regent | Never modifies or deletes Decision Cards directly (Regent decides) |
+| **Backlog Scout Spy** | New Backlog task or Minister completion event | Researches affected repos, blockers, and dependencies on queued tasks, handing briefs to Regent | Never assigns final priorities or dispatches Ministers (Regent decides) |
+| **Git & PR Spy** | Branch push, `main` update, CI check completion, or PR event | Watches all open PRs for **merge conflicts** and CI failures; reports conflicts up to Regent so a Minister resolves them (escalating to the King only if a product/architecture call is needed) | Never force-pushes or merges PRs |
+
+---
+
+## 2.5 Unbiased PR Review Minister & Two-Stage Merge Gate
+
+Before code ever reaches the King for merge, it passes through a dedicated **PR Review Minister** with strict anti-bias isolation:
+
+- **Zero-Bias Fresh Context:** The PR Review Minister receives **zero** Regent chat history, **zero** author-Minister rationalizations, and **zero** Spy commentary. It sees only the codebase, the diff, and the immutable King requirements—and builds its own deep understanding of the application before reviewing.
+- **Three Review Pillars:**
+  1. **Performance** (hot paths, query efficiency, memory/RAM pressure, algorithmic bottlenecks)
+  2. **Code Cleanliness** (clarity, modularity, edge cases, idiomatic fit with the codebase)
+  3. **Security** (auth/authz, injection, secret exposure, sandbox/boundary safety)
+- **Two-Stage Gate (All Fixing Happens Silently on the Internal Plane):**
+  1. **Pre-PR Review:** Runs before opening the PR (via host `mcp-gateway`). Any feedback goes straight back to the author Minister to fix—no noise to the King.
+  2. **Final Pre-Merge Review:** Runs after all feedback is addressed, conflicts are resolved, and CI is green. Once clean with zero remaining feedback, Regent bubbles a **Ready-to-Merge** notice with the **clickable PR link** up to the King so **you** review and merge it yourself.
+
+---
+
+## 3. Two-Plane Communication & The Executive Signal-to-Noise Filter
+
+A huge amount of coordination happens continuously between **Regent ↔ Spies ↔ Ministers**. The King must **never** be blasted with that operational noise.
+
+### Internal Plane (Silent by Default)
+- Spy sweeps, non-interrupting side-note Q&A with Ministers, stuck-agent nudges.
+- Routine Minister dispatching, completion verification, and process reaping.
+- Ambiguities Regent can resolve itself using codebase context + your existing verbatim instructions.
+- Retiring stale/superseded Decision Cards.
+- *(All logged silently on disk and inspectable on demand in the `Spies` / `PTY` tabs—never pushed into the King's chat.)*
+
+### Executive Plane (High-Signal Only — Surfaces to the King)
+Regent filters out all noise and bubbles up **only** what actually moves the project forward:
+1. **True King-level decisions** (product, architecture, security, or priority tradeoffs Regent cannot decide unilaterally), ordered by highest impact first with Regent's clear recommendation.
+2. **Project-moving inflection points** (a P0 blocker requiring your direction, a major milestone ready for your review, or the single highest-impact next priority to unlock).
+
+---
+
+## 4. The Golden Rule: Structural Zero-Information-Loss
+
+- Every task carries an append-only **Immutable Task Envelope** (`userVerbatim` + `decisionsLog`).
+- Regent and the Spies can *add* research, priority rankings, and recommendations, but **cannot edit, omit, or truncate** your verbatim instructions or a Minister's raw report.
+- Every Decision Card displays Regent's framing, recommendation, and Yes/No or multiple-choice buttons at the top, with the **unedited verbatim Minister report** attached underneath.

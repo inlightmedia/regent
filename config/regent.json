@@ -1,0 +1,20 @@
+{
+  "stateDir": ".regent",
+  "backend": "agent-sandbox",
+  "maxConcurrentMinisters": 6,
+  "idleReapMinutes": 15,
+  "ministerMemoryCapMb": 1536,
+  "agentSandbox": {
+    "repoPath": "../sandbox",
+    "workspaceDir": "~/agent-workspace",
+    "mcpGatewayUrl": "http://127.0.0.1:7337/mcp"
+  },
+  "gondolin": {
+    "rootfsMode": "cow",
+    "allowedHosts": [
+      "api.anthropic.com",
+      "api.openai.com",
+      "registry.npmjs.org"
+    ]
+  }
+}

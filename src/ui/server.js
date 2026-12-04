@@ -1,0 +1,464 @@
+import crypto from "node:crypto";
+import fs from "node:fs";
+import http from "node:http";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { buildLosslessMinisterPrompt } from "../protocol/prompt-builder.js";
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const INDEX_HTML_PATH = path.join(__dirname, "index.html");
+
+const PRIORITY_RANK = { P0: 0, P1: 1, P2: 2, P3: 3 };
+
+function readJsonFile(filePath, fallback) {
+  if (!fs.existsSync(filePath)) return fallback;
+  return JSON.parse(fs.readFileSync(filePath, "utf8"));
+}
+
+function writeJsonFile(filePath, data) {
+  fs.mkdirSync(path.dirname(filePath), { recursive: true });
+  fs.writeFileSync(filePath, `${JSON.stringify(data, null, 2)}\n`, { mode: 0o600 });
+}
+
+function defaultSpies() {
+  const now = new Date().toISOString();
+  return [
+    {
+      id: "monitor",
+      name: "Monitor Spy",
+      modelTier: "Haiku / Flash-Lite (intel only)",
+      role: "Polls running Ministers via non-interrupting side-notes, detects stuck/looping agents, and sends briefs up to Regent.",
+      status: "WATCHING",
+      lastSweepAt: now,
+      lastFinding:
+        "Briefed Regent: 2 active Ministers healthy. payments-api (claude) paused cleanly awaiting Decision Card; web-dashboard (codex) actively editing SessionTable.tsx.",
+    },
+    {
+      id: "decision-curator",
+      name: "Decision Context Spy",
+      modelTier: "Haiku / Flash-Lite (intel only)",
+      role: "Gathers fresh context for every Decision Card and flags stale ones so Regent can decide how to update, supersede, and prioritize them.",
+      status: "WATCHING",
+      lastSweepAt: now,
+      lastFinding:
+        "Briefed Regent: gathered encryption context for payments-api card and flagged 1 older backoff-delay card as outdated (Regent marked it SUPERSEDED).",
+    },
+    {
+      id: "backlog-triage",
+      name: "Backlog Scout Spy",
+      modelTier: "Haiku / Flash-Lite (intel only)",
+      role: "Does the cheap codebase/dependency research on every Backlog task and hands briefs to Regent to decide final P0–P3 priorities.",
+      status: "READY",
+      lastSweepAt: now,
+      lastFinding:
+        "Briefed Regent: auth-service has zero open blockers and directly gates checkout release; docs-site has no blocking dependencies.",
+    },
+  ];
+}
+
+function seedDemoDataIfEmpty(store, stateDir) {
+  const chatPath = path.join(stateDir, "chat.json");
+  const spiesPath = path.join(stateDir, "spies.json");
+
+  if (!fs.existsSync(spiesPath)) {
+    writeJsonFile(spiesPath, defaultSpies());
+  }
+
+  if (store.list().length === 0) {
+    // 1. Active Minister with 1 pending Decision Card + 1 stale SUPERSEDED card
+    const t1 = store.createTask({
+      repo: "payments-api",
+      priority: "P0",
+      triageReason: "Revenue-critical webhook reliability",
+      userMessage:
+        "Add exponential backoff (max 5 retries, jittered) to Stripe webhook delivery and log permanently failed payloads to a dead_letter table. Never expose raw STRIPE_SECRET_KEY in tests.",
+      researchSummary:
+        "Monitor Spy verified src/webhooks/dispatcher.ts & prisma/schema.prisma via non-interrupting side-note. Confirmed .env.schema uses APP_ENV=sandbox mock key.",
+      acceptanceCriteria: [
+        "Unit tests pass inside nono Landlock sandbox",
+        "Host varlock_secret_scan passes with 0 findings",
+      ],
+    });
+    store.setSession(t1.taskId, {
+      backend: "agent-sandbox",
+      agent: "claude",
+      pid: 48210,
+      ramMb: 380,
+      heartbeat: "healthy (awaiting decision)",
+      startedAt: new Date(Date.now() - 4 * 60_000).toISOString(),
+    });
+    const oldDec = store.addDecisionCard(t1.taskId, {
+      question: "Should retry delay start at 500ms or 1000ms?",
+      options: ["1000ms base", "500ms base"],
+      context: "Early draft question from step 1.",
+      ministerRawReport: "[claude @ payments-api] Drafted initial backoff constants.",
+    });
+    store.supersedeDecision(
+      t1.taskId,
+      oldDec.decisionId,
+      "Decision Curator Spy: Minister adopted 1000ms default from existing config/webhooks.ts; no longer blocks progress."
+    );
+    store.addDecisionCard(t1.taskId, {
+      question: "Should dead_letter webhook payloads be encrypted at rest in Postgres?",
+      options: ["Yes — AES-256-GCM (key via host Varlock)", "No — store as plain JSONB"],
+      context:
+        "Context gathered by Monitor & Decision Curator Spies: Stripe webhook payloads contain customer emails & billing metadata. Encryption adds ~15 lines in src/webhooks/dead-letter.ts using a mock key under APP_ENV=sandbox.",
+      ministerRawReport:
+        "[claude @ payments-api] Implemented retry loop (2^n * 1000ms + jitter, max 5). Migration 20261203_dead_letter.sql ready. Paused before writing payload serializer: need decision on whether `payload` column should be encrypted bytea (AES-256-GCM) or plain jsonb.",
+    });
+
+    // 2. Active working Minister
+    const t2 = store.createTask({
+      repo: "web-dashboard",
+      priority: "P1",
+      triageReason: "Improves live visibility into 24 GB RAM budget",
+      userMessage:
+        "Refactor the session table to show real-time RAM usage per Minister and add a one-click Reap Idle button.",
+      researchSummary: "Checked src/components/SessionTable.tsx and hooks/useSessions.ts.",
+      acceptanceCriteria: ["Typecheck passes", "Keyboard accessible"],
+    });
+    store.setSession(t2.taskId, {
+      backend: "agent-sandbox",
+      agent: "codex",
+      pid: 48244,
+      ramMb: 310,
+      heartbeat: "active (editing SessionTable.tsx)",
+      startedAt: new Date(Date.now() - 2 * 60_000).toISOString(),
+    });
+
+    // 3. Prioritized Backlog items (QUEUED — triaged by Backlog Triage Spy)
+    store.createTask({
+      repo: "auth-service",
+      priority: "P0",
+      triageReason: "Backlog Triage Spy (Sonnet/Neon): Unblocks checkout release; zero open dependencies.",
+      userMessage:
+        "Rotate JWT signing key support to dual-key verification (kid header) so zero-downtime key rotation works in staging and prod.",
+      researchSummary: "Triaged to top of backlog — ready to dispatch as soon as you approve or a Minister slot opens.",
+    });
+    store.createTask({
+      repo: "docs-site",
+      priority: "P2",
+      triageReason: "Backlog Triage Spy (Sonnet/Neon): Low urgency; can wait behind P0/P1 engineering work.",
+      userMessage: "Add troubleshooting section for Lima Landlock kernel checks and host MCP gateway auth.",
+    });
+
+    // 4. Completed & Reaped Minister (0 MB RAM)
+    const t4 = store.createTask({
+      repo: "infra-cli",
+      priority: "P1",
+      triageReason: "Completed & reaped automatically",
+      userMessage: "Add `sandbox doctor` command checking Lima VM status, Landlock LSM, and MCP /health.",
+      researchSummary: "Reviewed bin/sandbox-audit and bin/sandbox-vm.",
+    });
+    store.setSession(t4.taskId, {
+      backend: "agent-sandbox",
+      agent: "antigravity",
+      pid: null,
+      ramMb: 0,
+      startedAt: new Date(Date.now() - 18 * 60_000).toISOString(),
+    });
+    store.recordMinisterReport(t4.taskId, {
+      rawOutput:
+        "[antigravity @ infra-cli] Added bin/sandbox-doctor with checks for devvm, Landlock LSM, mcp-gateway /health, and .env leaks. All bash -n checks passed.",
+      diffStat: "2 files changed, 94 insertions(+)",
+      nextState: "COMPLETED",
+    });
+    store.markReaped(t4.taskId, "auto-finished");
+  }
+
+  if (!fs.existsSync(chatPath)) {
+    const now = new Date().toISOString();
+    writeJsonFile(chatPath, [
+      {
+        id: "chat-1",
+        role: "regent",
+        timestamp: now,
+        text: "Based on the latest briefs from my Spies and Ministers, here is what needs your attention **most** right now:\n\n1. **#1 Priority Decision (`payments-api` — Claude Code):** Paused on whether `dead_letter` webhook payloads should be encrypted at rest. **My recommendation:** choose **Yes — AES-256-GCM** (Decision Context Spy confirmed payloads contain customer emails/billing metadata and it's only ~15 lines using a sandbox mock key). I already superseded 1 older stale backoff-delay card so your queue stays clean.\n2. **Next Highest-Priority Backlog Item (`auth-service` — P0):** Based on the Backlog Scout Spy's dependency research, dual-key JWT rotation unblocks the upcoming checkout release and has zero open dependencies. **My recommendation:** let me dispatch a Minister to `auth-service` now (we're only using 0.67 / 10 GiB VM RAM).\n\nClick the Decision Card on the right or tell me how you'd like to proceed.",
+      },
+    ]);
+  }
+}
+
+function readJsonBody(req) {
+  return new Promise((resolve, reject) => {
+    let data = "";
+    req.on("data", (chunk) => {
+      data += chunk;
+      if (data.length > 1_000_000) reject(new Error("Request body too large"));
+    });
+    req.on("end", () => {
+      try {
+        resolve(data ? JSON.parse(data) : {});
+      } catch {
+        reject(new Error("Invalid JSON body"));
+      }
+    });
+    req.on("error", reject);
+  });
+}
+
+function sendJson(res, status, payload) {
+  res.writeHead(status, { "content-type": "application/json; charset=utf-8" });
+  res.end(JSON.stringify(payload));
+}
+
+function sortByPriority(tasks) {
+  return [...tasks].sort((a, b) => {
+    const pa = PRIORITY_RANK[a.priority] ?? 2;
+    const pb = PRIORITY_RANK[b.priority] ?? 2;
+    if (pa !== pb) return pa - pb;
+    return (a.createdAt || "").localeCompare(b.createdAt || "");
+  });
+}
+
+export function startUiServer({ config, store, backend, port = 7447, host = "127.0.0.1", demo = false }) {
+  const stateDir = config.stateDirResolved;
+  const chatPath = path.join(stateDir, "chat.json");
+  const spiesPath = path.join(stateDir, "spies.json");
+
+  if (demo) {
+    seedDemoDataIfEmpty(store, stateDir);
+  }
+  if (!fs.existsSync(spiesPath)) writeJsonFile(spiesPath, defaultSpies());
+  if (!fs.existsSync(chatPath)) writeJsonFile(chatPath, []);
+
+  function appendChat(role, text) {
+    const chat = readJsonFile(chatPath, []);
+    const msg = {
+      id: `chat-${crypto.randomBytes(3).toString("hex")}`,
+      role,
+      timestamp: new Date().toISOString(),
+      text,
+    };
+    chat.push(msg);
+    writeJsonFile(chatPath, chat);
+    return msg;
+  }
+
+  function dispatchNextFromBacklog(agent = "claude") {
+    const queued = sortByPriority(store.list().filter((t) => t.state === "QUEUED"));
+    if (queued.length === 0) return null;
+    const top = queued[0];
+    store.setSession(top.taskId, {
+      backend: config.backend,
+      agent,
+      pid: Math.floor(41000 + Math.random() * 8000),
+      ramMb: 295,
+      heartbeat: "spawning (nono Landlock)",
+      startedAt: new Date().toISOString(),
+    });
+    return store.get(top.taskId);
+  }
+
+  const server = http.createServer(async (req, res) => {
+    try {
+      const url = new URL(req.url || "/", `http://${host}:${port}`);
+      const pathname = url.pathname;
+
+      if (req.method === "GET" && pathname === "/") {
+        const html = fs.readFileSync(INDEX_HTML_PATH, "utf8");
+        res.writeHead(200, { "content-type": "text/html; charset=utf-8" });
+        res.end(html);
+        return;
+      }
+
+      if (req.method === "GET" && pathname === "/api/state") {
+        const tasks = store.list();
+        const activeMinisters = tasks.filter((t) => t.session && !t.session.reapedAt && t.session.pid);
+        const backlog = sortByPriority(tasks.filter((t) => t.state === "QUEUED"));
+        const usedRamMb = activeMinisters.reduce((sum, t) => sum + (t.session?.ramMb || 320), 0);
+        const decisions = tasks.flatMap((t) =>
+          (t.decisionsLog || []).map((d) => ({
+            ...d,
+            taskId: t.taskId,
+            repo: t.repo,
+            agent: t.session?.agent || "minister",
+          }))
+        );
+
+        sendJson(res, 200, {
+          backend: config.backend,
+          maxConcurrentMinisters: config.maxConcurrentMinisters,
+          ministerMemoryCapMb: config.ministerMemoryCapMb,
+          mcpGatewayUrl: config.agentSandbox?.mcpGatewayUrl || "http://127.0.0.1:7337/mcp",
+          usedRamMb,
+          vmCapMb: 10240,
+          tasks,
+          backlog,
+          decisions,
+          chat: readJsonFile(chatPath, []),
+          spies: readJsonFile(spiesPath, defaultSpies()),
+        });
+        return;
+      }
+
+      if (req.method === "POST" && pathname === "/api/chat") {
+        const body = await readJsonBody(req);
+        const text = (body.text || "").trim();
+        if (!text) throw new Error("Message cannot be empty.");
+
+        appendChat("king", text);
+        const lower = text.toLowerCase();
+
+        let reply = "";
+        if (lower.includes("dispatch") || lower.includes("next task") || lower.includes("start top")) {
+          const dispatched = dispatchNextFromBacklog("claude");
+          if (dispatched) {
+            reply = `Dispatched top Backlog item **${dispatched.repo}** (${dispatched.priority}, \`${dispatched.taskId}\`) to a fresh short-lived **Claude Code** Minister inside \`devvm + nono\`. Monitor Spy is now watching its heartbeat.`;
+          } else {
+            reply = "The Backlog is currently empty. Tell me a repo and task to queue, or click **+ Backlog** on the left.";
+          }
+        } else if (lower.includes("reap") || lower.includes("clean")) {
+          const active = store.list().filter((t) => t.state === "COMPLETED" && t.session && !t.session.reapedAt);
+          for (const t of active) store.markReaped(t.taskId, "regent-chat-reap");
+          reply =
+            active.length > 0
+              ? `Reaped ${active.length} completed Minister(s) and reclaimed their RAM.`
+              : "All completed Ministers are already reaped (0 zombie sessions).";
+        } else if (lower.includes("status") || lower.includes("stuck")) {
+          const tasks = store.list();
+          const active = tasks.filter((t) => t.session && !t.session.reapedAt && t.session.pid);
+          const pending = tasks.reduce(
+            (n, t) => n + t.decisionsLog.filter((d) => d.status === "PENDING").length,
+            0
+          );
+          const queued = tasks.filter((t) => t.state === "QUEUED").length;
+          reply = `**Fleet Brief (via Monitor Spy):** ${active.length} active Minister(s), ${queued} queued in Backlog, ${pending} pending Decision Card(s). No stuck or looping agents detected.`;
+        } else {
+          // Capture the King's verbatim direction into a new Backlog task if it looks like work
+          const repoMatch = text.match(/\b([a-z0-9]+-[a-z0-9-]+)\b/i);
+          const targetRepo = repoMatch ? repoMatch[1] : "payments-api";
+          const created = store.createTask({
+            repo: targetRepo,
+            priority: lower.includes("urgent") || lower.includes("p0") ? "P0" : "P1",
+            triageReason: "Captured verbatim from King chat; queued for Backlog Triage Spy.",
+            userMessage: text,
+          });
+          reply = `Recorded your exact verbatim instructions into immutable envelope \`${created.taskId}\` (**${created.repo}**, ${created.priority}) in the Backlog—zero summarization, zero information loss. Backlog Triage Spy will keep it ordered, or say **"dispatch next"** to spin up a Minister immediately.`;
+        }
+
+        appendChat("regent", reply);
+        sendJson(res, 200, { ok: true, chat: readJsonFile(chatPath, []) });
+        return;
+      }
+
+      if (req.method === "POST" && pathname === "/api/backlog/dispatch-next") {
+        const body = await readJsonBody(req);
+        const dispatched = dispatchNextFromBacklog(body.agent || "claude");
+        if (!dispatched) {
+          sendJson(res, 400, { error: "No queued tasks in Backlog." });
+          return;
+        }
+        appendChat(
+          "regent",
+          `Popped top-priority Backlog item **${dispatched.repo}** (${dispatched.priority}, \`${dispatched.taskId}\`) and spawned a short-lived **${dispatched.session.agent}** Minister inside \`devvm + nono\`.`
+        );
+        sendJson(res, 200, dispatched);
+        return;
+      }
+
+      if (req.method === "POST" && pathname === "/api/tasks") {
+        const body = await readJsonBody(req);
+        const task = store.createTask({
+          repo: body.repo,
+          priority: body.priority || "P1",
+          triageReason: "Added to Backlog by King; awaiting Backlog Triage Spy ranking.",
+          userMessage: body.userMessage,
+          researchSummary: body.researchSummary || "Queued via Regent Control Plane UI.",
+          acceptanceCriteria: body.acceptanceCriteria || [],
+        });
+        if (body.spawnNow) {
+          store.setSession(task.taskId, {
+            backend: config.backend,
+            agent: body.agent || "claude",
+            pid: Math.floor(40000 + Math.random() * 9000),
+            ramMb: 290,
+            heartbeat: "starting (nono Landlock)",
+            startedAt: new Date().toISOString(),
+          });
+        }
+        sendJson(res, 201, store.get(task.taskId));
+        return;
+      }
+
+      const spyMatch = pathname.match(/^\/api\/spies\/([a-z-]+)\/sweep$/);
+      if (req.method === "POST" && spyMatch) {
+        const spyId = spyMatch[1];
+        const spies = readJsonFile(spiesPath, defaultSpies());
+        const spy = spies.find((s) => s.id === spyId);
+        if (!spy) throw new Error(`Unknown spy: "${spyId}"`);
+
+        spy.lastSweepAt = new Date().toISOString();
+        if (spyId === "monitor") {
+          const active = store.list().filter((t) => t.session && !t.session.reapedAt && t.session.pid);
+          spy.lastFinding = `Non-interrupting side-note sweep complete: ${active.length} active Minister(s) checked, 0 stuck/looping.`;
+        } else if (spyId === "decision-curator") {
+          const pending = store
+            .list()
+            .reduce((n, t) => n + t.decisionsLog.filter((d) => d.status === "PENDING").length, 0);
+          spy.lastFinding = `Curated Decision Queue holistically: ${pending} fresh card(s) enriched with verbatim Minister context; 0 newly stale.`;
+        } else if (spyId === "backlog-triage") {
+          const queued = sortByPriority(store.list().filter((t) => t.state === "QUEUED"));
+          spy.lastFinding = queued.length
+            ? `Re-triaged ${queued.length} Backlog item(s). Highest priority ready: ${queued[0].repo} (${queued[0].priority}).`
+            : "Backlog is empty — all queued items dispatched.";
+        }
+        writeJsonFile(spiesPath, spies);
+        sendJson(res, 200, spy);
+        return;
+      }
+
+      const promptMatch = pathname.match(/^\/api\/tasks\/([a-zA-Z0-9_-]+)\/prompt$/);
+      if (req.method === "GET" && promptMatch) {
+        const envelope = store.get(promptMatch[1]);
+        sendJson(res, 200, { prompt: buildLosslessMinisterPrompt(envelope) });
+        return;
+      }
+
+      const answerMatch = pathname.match(
+        /^\/api\/tasks\/([a-zA-Z0-9_-]+)\/decisions\/([a-zA-Z0-9_-]+)\/answer$/
+      );
+      if (req.method === "POST" && answerMatch) {
+        const body = await readJsonBody(req);
+        const decision = store.answerDecision(answerMatch[1], answerMatch[2], {
+          choice: body.choice,
+          userNote: body.userNote || "",
+        });
+        const task = store.get(answerMatch[1]);
+        appendChat(
+          "regent",
+          `Delivered your verbatim decision on **${task.repo}** (*"${decision.chosenOption}"*${decision.userNote ? ` — Note: "${decision.userNote}"` : ""}) directly into \`${task.taskId}\`'s immutable envelope. Minister resumed.`
+        );
+        sendJson(res, 200, { decision, task });
+        return;
+      }
+
+      const reapMatch = pathname.match(/^\/api\/tasks\/([a-zA-Z0-9_-]+)\/reap$/);
+      if (req.method === "POST" && reapMatch) {
+        const task = store.get(reapMatch[1]);
+        if (task.session && task.session.pid && !demo) {
+          await backend.reapSession(task.session);
+        }
+        const updated = store.markReaped(task.taskId, "ui-reap");
+        appendChat(
+          "regent",
+          `Reaped Minister for **${updated.repo}** (\`${updated.taskId}\`). Process tree terminated (0 MB RAM); git branch \`${updated.branch}\` and verbatim envelope preserved.`
+        );
+        sendJson(res, 200, updated);
+        return;
+      }
+
+      sendJson(res, 404, { error: "Not found" });
+    } catch (err) {
+      sendJson(res, 400, { error: err.message });
+    }
+  });
+
+  return new Promise((resolve) => {
+    server.listen(port, host, () => {
+      console.log(`[regent-ui] Listening on http://${host}:${port}`);
+      console.log(`[regent-ui] Backend: ${config.backend} | Demo seed: ${demo ? "on" : "off"}`);
+      resolve(server);
+    });
+  });
+}

@@ -1,0 +1,16 @@
+# Never commit real environment files or secrets
+.env
+.env.*
+!.env.schema
+!.env.schema.*
+
+# Runtime state (task envelopes, PIDs, transcripts)
+.regent/
+config/regent.local.json
+
+# Dependencies & editor noise
+node_modules/
+.DS_Store
+*.swp
+.vscode/
+.idea/

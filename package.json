@@ -1,0 +1,19 @@
+{
+  "name": "regent",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "King -> Regent -> Short-Lived Ministers orchestrator with lossless verbatim task envelopes, Decision Cards, and pluggable agent-sandbox / Gondolin backends.",
+  "bin": {
+    "regent": "./bin/regent"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.js"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "optionalDependencies": {
+    "@earendil-works/gondolin": "latest"
+  }
+}
