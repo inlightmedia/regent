@@ -99,12 +99,12 @@ function seedDemoDataIfEmpty(store, stateDir) {
       "Decision Curator Spy: Minister adopted 1000ms default from existing config/webhooks.ts; no longer blocks progress."
     );
     store.addDecisionCard(t1.taskId, {
-      question: "Should dead_letter webhook payloads be encrypted at rest in Postgres?",
-      options: ["Yes — AES-256-GCM (key via host Varlock)", "No — store as plain JSONB"],
+      question: "Encrypt dead_letter webhook payloads at rest?",
+      options: ["Encrypt (AES-256-GCM)", "Store as plain JSONB"],
       context:
-        "Context gathered by Monitor & Decision Curator Spies: Stripe webhook payloads contain customer emails & billing metadata. Encryption adds ~15 lines in src/webhooks/dead-letter.ts using a mock key under APP_ENV=sandbox.",
+        "Payloads contain customer emails and billing metadata. Adds ~15 lines using a mock key in sandbox.",
       ministerRawReport:
-        "[claude @ payments-api] Implemented retry loop (2^n * 1000ms + jitter, max 5). Migration 20261203_dead_letter.sql ready. Paused before writing payload serializer: need decision on whether `payload` column should be encrypted bytea (AES-256-GCM) or plain jsonb.",
+        "[claude @ payments-api] Retry loop (2^n * 1000ms + jitter, max 5) and migration 20261203_dead_letter.sql ready. Need decision on encrypted bytea vs plain jsonb.",
     });
 
     // 2. Active working Minister
@@ -173,7 +173,7 @@ function seedDemoDataIfEmpty(store, stateDir) {
         id: "chat-1",
         role: "regent",
         timestamp: now,
-        text: "Based on the latest briefs from my Spies and Ministers, here is what needs your attention **most** right now:\n\n1. **#1 Priority Decision (`payments-api` — Claude Code):** Paused on whether `dead_letter` webhook payloads should be encrypted at rest. **My recommendation:** choose **Yes — AES-256-GCM** (Decision Context Spy confirmed payloads contain customer emails/billing metadata and it's only ~15 lines using a sandbox mock key). I already superseded 1 older stale backoff-delay card so your queue stays clean.\n2. **Next Highest-Priority Backlog Item (`auth-service` — P0):** Based on the Backlog Scout Spy's dependency research, dual-key JWT rotation unblocks the upcoming checkout release and has zero open dependencies. **My recommendation:** let me dispatch a Minister to `auth-service` now (we're only using 0.67 / 10 GiB VM RAM).\n\nClick the Decision Card on the right or tell me how you'd like to proceed.",
+        text: "Two things need your call right now:\n\n1. **`payments-api` (Decision):** Encrypt `dead_letter` webhook payloads at rest? **Recommend: Encrypt (AES-256-GCM)** — payloads include customer emails and it's ~15 lines with a mock key in sandbox.\n2. **`auth-service` (Next P0):** Dual-key JWT rotation unblocks the checkout release with zero dependencies. **Recommend: Dispatch now** (0.7 / 10 GB VM RAM in use).\n\nApprove on the right or tell me what to prioritize next.",
       },
     ]);
   }

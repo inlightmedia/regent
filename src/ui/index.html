@@ -3,84 +3,105 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Regent — Chat-First Multi-Agent Control Plane</title>
+    <title>Regent</title>
     <style>
       :root {
-        --bg: #0b0e14;
-        --panel: #111622;
-        --panel-2: #171e2e;
-        --border: #242e44;
-        --text: #e8eef9;
-        --muted: #8b98b2;
-        --accent: #7c9cff;
-        --accent-bg: rgba(124, 156, 255, 0.14);
-        --green: #3ddc97;
-        --green-bg: rgba(61, 220, 151, 0.13);
-        --amber: #ffb84d;
-        --amber-bg: rgba(255, 184, 77, 0.14);
-        --purple: #b892ff;
-        --purple-bg: rgba(184, 146, 255, 0.14);
-        --red: #ff6b7a;
-        --red-bg: rgba(255, 107, 122, 0.14);
-        --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        --bg: #09090b;
+        --surface: #111114;
+        --surface-2: #17171c;
+        --surface-hover: #1e1e24;
+        --border: rgba(255, 255, 255, 0.08);
+        --border-strong: rgba(255, 255, 255, 0.14);
+        --text: #f4f4f5;
+        --text-2: #a1a1aa;
+        --text-3: #71717a;
+        --accent: #f4f4f5;
+        --accent-ink: #09090b;
+        --indigo: #818cf8;
+        --indigo-bg: rgba(129, 140, 248, 0.12);
+        --green: #34d399;
+        --green-bg: rgba(52, 211, 153, 0.12);
+        --amber: #fbbf24;
+        --amber-bg: rgba(251, 191, 36, 0.12);
+        --red: #f87171;
+        --red-bg: rgba(248, 113, 113, 0.12);
         --sans: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif;
+        --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
       }
+
       * { box-sizing: border-box; }
-      body {
+      html, body {
         margin: 0;
+        height: 100%;
         background: var(--bg);
         color: var(--text);
         font-family: var(--sans);
-        height: 100vh;
-        display: flex;
-        flex-direction: column;
+        font-size: 13px;
+        line-height: 1.45;
+        -webkit-font-smoothing: antialiased;
         overflow: hidden;
       }
+
+      ::-webkit-scrollbar { width: 6px; height: 6px; }
+      ::-webkit-scrollbar-track { background: transparent; }
+      ::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.1); border-radius: 99px; }
+      ::-webkit-scrollbar-thumb:hover { background: rgba(255, 255, 255, 0.18); }
+
+      body { display: flex; flex-direction: column; }
+
+      /* Single-row, uncluttered top bar */
       header {
-        height: 52px;
+        height: 48px;
+        flex-shrink: 0;
         padding: 0 16px;
         border-bottom: 1px solid var(--border);
-        background: var(--panel);
+        background: var(--surface);
         display: flex;
         align-items: center;
         justify-content: space-between;
-        gap: 12px;
+        gap: 16px;
       }
-      .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; }
-      .crown {
-        width: 28px;
-        height: 28px;
-        border-radius: 8px;
-        background: linear-gradient(135deg, #7c9cff, #4ee1a0);
-        color: #0b0e14;
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        font-weight: 600;
+        font-size: 14px;
+        letter-spacing: -0.02em;
+        white-space: nowrap;
+      }
+      .logo {
+        width: 22px;
+        height: 22px;
+        border-radius: 6px;
+        background: var(--text);
+        color: var(--bg);
         display: grid;
         place-items: center;
-        font-weight: 900;
-        font-size: 14px;
+        font-weight: 800;
+        font-size: 12px;
       }
-      .subtitle { color: var(--muted); font-weight: 400; font-size: 12px; margin-left: 6px; }
-      .pills { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
-      .pill {
-        font-size: 11.5px;
-        padding: 4px 9px;
-        border-radius: 999px;
-        border: 1px solid var(--border);
-        background: var(--panel-2);
-        color: var(--muted);
-        font-family: var(--mono);
+      .metrics {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        font-size: 12px;
+        color: var(--text-2);
+        white-space: nowrap;
       }
-      .pill strong { color: var(--text); }
-      .pill.amber { border-color: rgba(255,184,77,0.45); background: var(--amber-bg); color: var(--amber); }
-      .pill.green { border-color: rgba(61,220,151,0.35); background: var(--green-bg); color: var(--green); }
+      .metric { display: inline-flex; align-items: center; gap: 6px; }
+      .metric strong { color: var(--text); font-weight: 500; font-family: var(--mono); font-size: 11.5px; }
+      .dot { width: 6px; height: 6px; border-radius: 99px; background: var(--text-3); display: inline-block; }
+      .dot.green { background: var(--green); }
+      .dot.amber { background: var(--amber); }
 
-      /* Regent Chat is the BIGGEST, central pane */
+      /* Responsive 3-column workspace: Center chat dominates */
       main {
         flex: 1;
         display: grid;
-        grid-template-columns: minmax(215px, 265px) minmax(340px, 1fr) minmax(275px, 340px);
+        grid-template-columns: minmax(220px, 260px) minmax(360px, 1fr) minmax(270px, 320px);
         min-height: 0;
         width: 100%;
-        overflow: hidden;
       }
       section {
         border-right: 1px solid var(--border);
@@ -91,227 +112,298 @@
       }
       section:last-child { border-right: none; }
 
-      .pane-head {
+      .rail-head {
         height: 44px;
+        flex-shrink: 0;
         padding: 0 12px;
         border-bottom: 1px solid var(--border);
-        background: var(--panel);
         display: flex;
         align-items: center;
         justify-content: space-between;
         gap: 8px;
-        font-size: 11.5px;
-        text-transform: uppercase;
-        letter-spacing: 0.06em;
-        color: var(--muted);
-        font-weight: 600;
       }
-      .pane-body {
+      .rail-body {
         flex: 1;
         overflow-y: auto;
         padding: 12px;
         display: flex;
         flex-direction: column;
-        gap: 10px;
+        gap: 8px;
       }
 
-      .tabs { display: flex; gap: 5px; }
-      .tab {
-        padding: 4px 9px;
-        font-size: 11px;
-        border-radius: 6px;
-        border: 1px solid var(--border);
-        background: var(--panel-2);
-        color: var(--muted);
-        cursor: pointer;
-        font-weight: 600;
-      }
-      .tab.active { background: var(--accent-bg); color: var(--accent); border-color: var(--accent); }
-
-      button {
-        cursor: pointer;
-        border: 1px solid var(--border);
-        background: var(--panel-2);
-        color: var(--text);
+      /* Segmented control for rail tabs */
+      .segmented {
+        display: inline-flex;
+        padding: 2px;
         border-radius: 8px;
-        padding: 6px 11px;
-        font-size: 12px;
-        font-weight: 600;
-        transition: 0.14s ease;
+        background: var(--bg);
+        border: 1px solid var(--border);
+        gap: 2px;
       }
-      button:hover { border-color: var(--accent); background: #1e263a; }
-      button.primary { background: var(--accent); color: #0b0e14; border-color: var(--accent); }
-      button.primary:hover { filter: brightness(1.08); }
-      button.danger { color: var(--red); border-color: rgba(255,107,122,0.35); background: var(--red-bg); }
-      button:disabled { opacity: 0.45; cursor: not-allowed; }
+      .seg-btn {
+        border: none;
+        background: transparent;
+        color: var(--text-3);
+        font-size: 11.5px;
+        font-weight: 500;
+        padding: 4px 9px;
+        border-radius: 6px;
+        cursor: pointer;
+        transition: color 0.12s, background 0.12s;
+      }
+      .seg-btn:hover { color: var(--text-2); }
+      .seg-btn.active {
+        background: var(--surface-2);
+        color: var(--text);
+        box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+      }
+      .count {
+        margin-left: 4px;
+        font-family: var(--mono);
+        font-size: 10.5px;
+        color: var(--text-3);
+      }
+      .seg-btn.active .count { color: var(--text-2); }
 
-      /* Center Regent Chat */
-      .chat-pane { background: radial-gradient(circle at top, rgba(124,156,255,0.06), transparent 45%), var(--bg); }
+      /* Clean buttons */
+      button {
+        font-family: var(--sans);
+        cursor: pointer;
+        border-radius: 7px;
+        font-size: 12px;
+        font-weight: 500;
+        border: 1px solid var(--border-strong);
+        background: var(--surface-2);
+        color: var(--text);
+        padding: 6px 10px;
+        transition: background 0.12s, border-color 0.12s;
+      }
+      button:hover { background: var(--surface-hover); border-color: rgba(255, 255, 255, 0.22); }
+      button.primary {
+        background: var(--accent);
+        color: var(--accent-ink);
+        border-color: var(--accent);
+        font-weight: 600;
+      }
+      button.primary:hover { background: #ffffff; }
+      button.ghost {
+        background: transparent;
+        border-color: transparent;
+        color: var(--text-2);
+        padding: 4px 7px;
+      }
+      button.ghost:hover { background: var(--surface-2); color: var(--text); }
+      button.danger {
+        color: var(--red);
+        border-color: rgba(248, 113, 113, 0.25);
+        background: var(--red-bg);
+      }
+      button:disabled { opacity: 0.4; cursor: not-allowed; }
+
+      /* Center: Editorial Regent Chat */
+      .chat-col { background: var(--bg); }
       .chat-scroll {
         flex: 1;
         overflow-y: auto;
-        padding: 18px 22px;
+        padding: 24px 28px;
         display: flex;
         flex-direction: column;
-        gap: 14px;
+        gap: 20px;
       }
-      .msg {
-        max-width: 86%;
-        padding: 13px 16px;
-        border-radius: 14px;
-        line-height: 1.5;
-        font-size: 14px;
+      .msg-row {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        max-width: 66ch;
+      }
+      .msg-row.king {
+        align-self: flex-end;
+        align-items: flex-end;
+      }
+      .msg-meta {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 11px;
+        color: var(--text-3);
+      }
+      .msg-meta strong { color: var(--text-2); font-weight: 600; }
+      .msg-body {
+        font-size: 13.5px;
+        line-height: 1.6;
+        color: var(--text);
         white-space: pre-wrap;
       }
-      .msg.regent {
-        align-self: flex-start;
-        background: var(--panel);
-        border: 1px solid var(--border);
-        border-top-left-radius: 4px;
+      .msg-row.king .msg-body {
+        background: var(--surface-2);
+        border: 1px solid var(--border-strong);
+        padding: 10px 14px;
+        border-radius: 12px;
+        border-bottom-right-radius: 4px;
       }
-      .msg.king {
-        align-self: flex-end;
-        background: var(--accent-bg);
-        border: 1px solid rgba(124, 156, 255, 0.4);
-        border-top-right-radius: 4px;
-      }
-      .msg-head {
-        display: flex;
-        justify-content: space-between;
-        gap: 12px;
-        font-size: 11px;
+      .msg-body code {
         font-family: var(--mono);
-        color: var(--muted);
-        margin-bottom: 6px;
+        font-size: 12px;
+        background: var(--surface-2);
+        border: 1px solid var(--border);
+        padding: 1px 5px;
+        border-radius: 4px;
+        color: #d4d4d8;
       }
-      .msg.regent .msg-head strong { color: var(--green); }
-      .msg.king .msg-head strong { color: var(--accent); }
 
-      .composer-wrap {
+      .composer-bar {
+        flex-shrink: 0;
+        padding: 12px 24px 16px;
         border-top: 1px solid var(--border);
-        background: var(--panel);
-        padding: 12px 18px 14px;
+        background: var(--bg);
         display: flex;
         flex-direction: column;
-        gap: 9px;
+        gap: 8px;
       }
-      .quick-chips { display: flex; gap: 6px; flex-wrap: wrap; }
+      .quick-row { display: flex; gap: 6px; flex-wrap: wrap; }
       .chip {
         font-size: 11.5px;
         padding: 4px 10px;
-        border-radius: 999px;
-        background: var(--panel-2);
+        border-radius: 99px;
+        background: var(--surface);
         border: 1px solid var(--border);
-        color: var(--muted);
+        color: var(--text-2);
       }
-      .chip:hover { color: var(--text); border-color: var(--accent); }
-      .composer { display: flex; gap: 8px; align-items: flex-end; }
-      .composer textarea {
+      .chip:hover { color: var(--text); border-color: var(--border-strong); background: var(--surface-2); }
+      .composer-box {
+        display: flex;
+        align-items: flex-end;
+        gap: 8px;
+        background: var(--surface);
+        border: 1px solid var(--border-strong);
+        border-radius: 10px;
+        padding: 8px 8px 8px 12px;
+      }
+      .composer-box:focus-within { border-color: rgba(255, 255, 255, 0.3); }
+      .composer-box textarea {
         flex: 1;
         resize: none;
-        background: var(--bg);
-        border: 1px solid var(--border);
-        border-radius: 10px;
-        padding: 10px 12px;
+        background: transparent;
+        border: none;
         color: var(--text);
         font-family: var(--sans);
         font-size: 13.5px;
-        line-height: 1.4;
+        line-height: 1.45;
+        padding: 2px 0;
       }
-      .composer textarea:focus { outline: none; border-color: var(--accent); }
+      .composer-box textarea:focus { outline: none; }
+      .composer-box textarea::placeholder { color: var(--text-3); }
 
-      /* Cards in side rails */
-      .card {
-        padding: 11px 12px;
-        border-radius: 10px;
+      /* Scannable Cards */
+      .item {
+        padding: 10px 11px;
+        border-radius: 9px;
         border: 1px solid var(--border);
-        background: var(--panel);
+        background: var(--surface);
         display: flex;
         flex-direction: column;
-        gap: 7px;
+        gap: 6px;
+        min-width: 0;
       }
-      .card.clickable { cursor: pointer; }
-      .card.clickable:hover { border-color: #3a4866; }
-      .card.selected { border-color: var(--accent); background: var(--accent-bg); }
-      .card.decision {
-        border-color: rgba(255,184,77,0.55);
-        background: linear-gradient(180deg, rgba(255,184,77,0.08), var(--panel));
+      .item.clickable { cursor: pointer; }
+      .item.clickable:hover { border-color: var(--border-strong); background: var(--surface-2); }
+      .item.selected { border-color: rgba(255, 255, 255, 0.28); background: var(--surface-2); }
+      .item.decision {
+        border-color: rgba(251, 191, 36, 0.35);
+        background: linear-gradient(180deg, rgba(251, 191, 36, 0.05), var(--surface));
       }
-      .card.superseded { opacity: 0.58; border-style: dashed; }
-
-      .row { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
-      .title-sm { font-weight: 700; font-size: 13px; }
-      .muted-sm { font-size: 12px; color: var(--muted); line-height: 1.4; }
-      .mono-xs { font-size: 11px; font-family: var(--mono); color: var(--muted); }
-
-      .badge {
-        font-size: 10px;
+      .row { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; }
+      .name {
+        font-weight: 600;
+        font-size: 12.5px;
+        color: var(--text);
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .desc {
+        font-size: 12px;
+        color: var(--text-2);
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+      }
+      .meta {
+        font-size: 11px;
         font-family: var(--mono);
-        padding: 2px 7px;
-        border-radius: 999px;
-        font-weight: 700;
+        color: var(--text-3);
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
       }
-      .badge.P0 { background: var(--red-bg); color: var(--red); }
-      .badge.P1 { background: var(--amber-bg); color: var(--amber); }
-      .badge.P2, .badge.P3 { background: var(--panel-2); color: var(--muted); }
-      .badge.NEEDS_DECISION { background: var(--amber-bg); color: var(--amber); }
-      .badge.WORKING { background: var(--accent-bg); color: var(--accent); }
-      .badge.REAPED, .badge.COMPLETED { background: var(--green-bg); color: var(--green); }
-      .badge.SUPERSEDED { background: var(--purple-bg); color: var(--purple); }
-      .badge.WATCHING, .badge.READY { background: var(--green-bg); color: var(--green); }
 
-      .options { display: flex; flex-wrap: wrap; gap: 6px; }
+      .tag {
+        flex-shrink: 0;
+        font-family: var(--mono);
+        font-size: 10px;
+        font-weight: 600;
+        padding: 2px 6px;
+        border-radius: 5px;
+        letter-spacing: 0.02em;
+      }
+      .tag.P0 { background: var(--red-bg); color: var(--red); }
+      .tag.P1 { background: var(--amber-bg); color: var(--amber); }
+      .tag.P2, .tag.P3 { background: var(--surface-2); color: var(--text-3); }
+      .tag.NEEDS_DECISION { background: var(--amber-bg); color: var(--amber); }
+      .tag.WORKING { background: var(--indigo-bg); color: var(--indigo); }
+      .tag.REAPED, .tag.COMPLETED, .tag.WATCHING, .tag.READY { background: var(--green-bg); color: var(--green); }
+
+      .q-title { font-size: 13px; font-weight: 600; line-height: 1.4; color: var(--text); }
+      .q-ctx { font-size: 12px; color: var(--text-2); line-height: 1.45; }
       .note-input {
         width: 100%;
         background: var(--bg);
         border: 1px solid var(--border);
-        border-radius: 7px;
-        padding: 7px 9px;
+        border-radius: 6px;
+        padding: 6px 8px;
         color: var(--text);
         font-size: 12px;
       }
-      pre.verbatim {
-        margin: 0;
-        padding: 9px 10px;
-        border-radius: 8px;
+      .note-input:focus { outline: none; border-color: var(--border-strong); }
+      .btn-stack { display: flex; flex-direction: column; gap: 6px; }
+      .btn-stack button { width: 100%; text-align: left; }
+
+      details { font-size: 11.5px; color: var(--text-3); }
+      details summary { cursor: pointer; user-select: none; color: var(--text-2); }
+      details summary:hover { color: var(--text); }
+      pre.code-block {
+        margin: 6px 0 0;
+        padding: 8px 10px;
+        border-radius: 7px;
         background: var(--bg);
         border: 1px solid var(--border);
         font-family: var(--mono);
-        font-size: 11.5px;
+        font-size: 11px;
+        line-height: 1.45;
+        color: #d4d4d8;
         white-space: pre-wrap;
-        color: #cdd8ec;
-        line-height: 1.42;
-      }
-      details summary { cursor: pointer; font-size: 11.5px; color: var(--accent); font-family: var(--mono); }
-      .terminal {
-        background: #070a0f;
-        border: 1px solid var(--border);
-        border-radius: 10px;
-        padding: 11px;
-        font-family: var(--mono);
-        font-size: 11.5px;
-        line-height: 1.5;
-        color: #b7f5d4;
-        white-space: pre-wrap;
+        word-break: break-word;
       }
 
+      /* Modal */
       dialog {
-        background: var(--panel);
+        background: var(--surface);
         color: var(--text);
-        border: 1px solid var(--border);
+        border: 1px solid var(--border-strong);
         border-radius: 12px;
         padding: 18px;
-        width: 460px;
+        width: 440px;
         max-width: 92vw;
       }
-      dialog::backdrop { background: rgba(0, 0, 0, 0.65); }
-      .field { display: flex; flex-direction: column; gap: 5px; margin-bottom: 11px; }
-      .field label { font-size: 12px; color: var(--muted); }
+      dialog::backdrop { background: rgba(0, 0, 0, 0.7); }
+      .field { display: flex; flex-direction: column; gap: 5px; margin-bottom: 12px; }
+      .field label { font-size: 11.5px; color: var(--text-2); }
       .field input, .field select, .field textarea {
         background: var(--bg);
-        border: 1px solid var(--border);
+        border: 1px solid var(--border-strong);
         color: var(--text);
-        border-radius: 8px;
+        border-radius: 7px;
         padding: 8px 10px;
         font-family: var(--sans);
         font-size: 13px;
@@ -321,84 +413,77 @@
   <body>
     <header>
       <div class="brand">
-        <div class="crown">R</div>
-        <div>
-          Regent
-          <span class="subtitle">King → Regent → 3 Spies → Short-Lived Ministers</span>
-        </div>
+        <div class="logo">R</div>
+        <span>Regent</span>
       </div>
-      <div class="pills" id="top-pills"></div>
+      <div class="metrics" id="top-metrics"></div>
     </header>
 
     <main>
-      <!-- LEFT RAIL: Prioritized Backlog & Running Ministers -->
+      <!-- LEFT RAIL -->
       <section>
-        <div class="pane-head">
-          <div class="tabs">
-            <button class="tab active" data-left="backlog">Backlog</button>
-            <button class="tab" data-left="ministers">Ministers</button>
+        <div class="rail-head">
+          <div class="segmented" id="left-tabs">
+            <button class="seg-btn active" data-left="backlog">Backlog<span class="count" id="cnt-backlog"></span></button>
+            <button class="seg-btn" data-left="ministers">Ministers<span class="count" id="cnt-ministers"></span></button>
           </div>
-          <button class="primary" id="new-task-btn">+ Backlog</button>
+          <button class="ghost" id="new-task-btn" title="Add task to backlog">+ Add</button>
         </div>
-        <div class="pane-body" id="left-pane"></div>
+        <div class="rail-body" id="left-pane"></div>
       </section>
 
-      <!-- CENTER (PRIMARY): Direct Chat with Regent -->
-      <section class="chat-pane">
-        <div class="pane-head">
-          <span>Chat with Regent (Prime Minister)</span>
-          <span class="mono-xs">Lossless Verbatim Envelopes · Zero Telemetry</span>
-        </div>
+      <!-- CENTER: PRIMARY REGENT CHAT -->
+      <section class="chat-col">
         <div class="chat-scroll" id="chat-scroll"></div>
-        <div class="composer-wrap">
-          <div class="quick-chips">
-            <button class="chip" data-prompt="Dispatch next top-priority task from the backlog">Dispatch Top Backlog</button>
-            <button class="chip" data-prompt="Status check — are any Ministers stuck?">Fleet &amp; Stuck Check</button>
-            <button class="chip" data-prompt="Reap any completed Ministers to reclaim RAM">Reap Finished</button>
+        <div class="composer-bar">
+          <div class="quick-row">
+            <button class="chip" data-prompt="Dispatch next top-priority task from the backlog">Dispatch top P0</button>
+            <button class="chip" data-prompt="Status check — are any Ministers stuck?">Check fleet</button>
+            <button class="chip" data-prompt="Reap any completed Ministers to reclaim RAM">Reap finished</button>
           </div>
-          <form class="composer" id="chat-form">
+          <form class="composer-box" id="chat-form">
             <textarea
               id="chat-input"
               rows="2"
-              placeholder="Give Regent direction, delegate a task verbatim, or ask for a fleet update..."
+              placeholder="Message Regent…"
               required
             ></textarea>
-            <button type="submit" class="primary" style="height: 44px; padding: 0 18px">Send</button>
+            <button type="submit" class="primary" style="padding: 7px 14px">Send</button>
           </form>
         </div>
       </section>
 
-      <!-- RIGHT RAIL: Decision Queue, Spies, Live PTY / MCP -->
+      <!-- RIGHT RAIL -->
       <section>
-        <div class="pane-head">
-          <div class="tabs">
-            <button class="tab active" data-right="decisions">Decisions</button>
-            <button class="tab" data-right="spies">Spies</button>
-            <button class="tab" data-right="pty">PTY / MCP</button>
+        <div class="rail-head">
+          <div class="segmented" id="right-tabs">
+            <button class="seg-btn active" data-right="decisions">Decisions<span class="count" id="cnt-decisions"></span></button>
+            <button class="seg-btn" data-right="spies">Spies</button>
+            <button class="seg-btn" data-right="pty">PTY</button>
           </div>
         </div>
-        <div class="pane-body" id="right-pane"></div>
+        <div class="rail-body" id="right-pane"></div>
       </section>
     </main>
 
     <dialog id="new-task-dialog">
-      <h3 style="margin: 0 0 12px">Add Verbatim Task to Backlog</h3>
+      <div style="font-weight: 600; font-size: 14px; margin-bottom: 12px">New Backlog Task</div>
       <form id="new-task-form">
         <div class="field">
-          <label>Repository (inside ~/agent-workspace)</label>
+          <label>Repository</label>
           <input name="repo" value="payments-api" required />
         </div>
         <div class="field">
-          <label>Initial Priority (Backlog Triage Spy can re-rank)</label>
+          <label>Priority</label>
           <select name="priority">
-            <option value="P0">P0 — Urgent / Blocker</option>
+            <option value="P0">P0 — Urgent</option>
             <option value="P1" selected>P1 — High</option>
             <option value="P2">P2 — Normal</option>
           </select>
         </div>
         <div class="field">
-          <label>Your Verbatim Instructions (stored immutably, never truncated)</label>
-          <textarea name="userMessage" rows="4" required placeholder="Exact requirements, edge cases, and constraints..."></textarea>
+          <label>Verbatim Instructions (stored immutably)</label>
+          <textarea name="userMessage" rows="4" required placeholder="Exact requirements and constraints…"></textarea>
         </div>
         <div style="display: flex; justify-content: flex-end; gap: 8px">
           <button type="button" id="cancel-modal">Cancel</button>
@@ -414,16 +499,13 @@
       let selectedTaskId = null;
 
       function esc(s) {
-        return String(s || "")
-          .replaceAll("&", "&amp;")
-          .replaceAll("<", "&lt;")
-          .replaceAll(">", "&gt;");
+        return String(s || "").replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
       }
 
       function formatMd(text) {
         return esc(text)
           .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
-          .replace(/`([^`]+)`/g, "<code style='font-family:var(--mono);font-size:12.5px;background:var(--bg);padding:1px 5px;border-radius:4px'>$1</code>");
+          .replace(/`([^`]+)`/g, "<code>$1</code>");
       }
 
       async function fetchState() {
@@ -436,71 +518,72 @@
         render();
       }
 
-      function renderTopBar() {
+      function renderHeader() {
         const pendingDec = state.decisions.filter((d) => d.status === "PENDING").length;
         const activeCount = state.tasks.filter((t) => t.session && !t.session.reapedAt && t.session.pid).length;
-        document.getElementById("top-pills").innerHTML = `
-          <span class="pill green">sandbox: <strong>${esc(state.backend)}</strong></span>
-          <span class="pill">ministers: <strong>${activeCount}/${state.maxConcurrentMinisters}</strong></span>
-          <span class="pill">backlog: <strong>${state.backlog.length}</strong></span>
-          <span class="pill">VM RAM: <strong>${(state.usedRamMb / 1024).toFixed(2)} / ${(state.vmCapMb / 1024).toFixed(0)} GiB</strong></span>
-          <span class="pill ${pendingDec > 0 ? "amber" : ""}">decisions: <strong>${pendingDec}</strong></span>
+        const ramGb = (state.usedRamMb / 1024).toFixed(1);
+        const capGb = (state.vmCapMb / 1024).toFixed(0);
+
+        document.getElementById("top-metrics").innerHTML = `
+          <span class="metric"><span class="dot green"></span><strong>${activeCount}/${state.maxConcurrentMinisters}</strong> ministers</span>
+          <span class="metric"><strong>${ramGb}/${capGb} GB</strong> VM</span>
+          <span class="metric"><span class="dot ${pendingDec ? "amber" : "green"}"></span><strong>${pendingDec}</strong> ${pendingDec === 1 ? "decision" : "decisions"}</span>
         `;
+        document.getElementById("cnt-backlog").textContent = state.backlog.length ? ` ${state.backlog.length}` : "";
+        document.getElementById("cnt-ministers").textContent = activeCount ? ` ${activeCount}` : "";
+        document.getElementById("cnt-decisions").textContent = pendingDec ? ` ${pendingDec}` : "";
       }
 
       function renderLeft() {
         const el = document.getElementById("left-pane");
         if (leftTab === "backlog") {
-          const dispatchBtn = state.backlog.length
-            ? `<button class="primary" id="dispatch-next-btn" style="width:100%">Dispatch Top Priority (${esc(state.backlog[0].priority)} · ${esc(state.backlog[0].repo)})</button>`
-            : `<div class="muted-sm">Backlog is empty. Chat with Regent or click + Backlog to queue work.</div>`;
-
+          if (state.backlog.length === 0) {
+            el.innerHTML = `<div class="desc" style="padding:8px 4px">Backlog empty. Message Regent or click + Add.</div>`;
+            return;
+          }
           el.innerHTML =
-            dispatchBtn +
+            `<button class="primary" id="dispatch-next-btn" style="width:100%">Dispatch ${esc(state.backlog[0].priority)} · ${esc(state.backlog[0].repo)}</button>` +
             state.backlog
               .map(
                 (t) => `
-                <div class="card clickable ${t.taskId === selectedTaskId ? "selected" : ""}" data-task="${t.taskId}">
+                <div class="item clickable ${t.taskId === selectedTaskId ? "selected" : ""}" data-task="${t.taskId}">
                   <div class="row">
-                    <span class="title-sm">${esc(t.repo)}</span>
-                    <span class="badge ${esc(t.priority)}">${esc(t.priority)}</span>
+                    <span class="name">${esc(t.repo)}</span>
+                    <span class="tag ${esc(t.priority)}">${esc(t.priority)}</span>
                   </div>
-                  <div class="muted-sm">${esc(t.userVerbatim[0]?.text || "")}</div>
-                  ${t.triageReason ? `<div class="mono-xs">${esc(t.triageReason)}</div>` : ""}
+                  <div class="desc">${esc(t.userVerbatim[0]?.text || "")}</div>
                 </div>
               `
               )
               .join("");
 
-          const btn = document.getElementById("dispatch-next-btn");
-          if (btn) {
-            btn.addEventListener("click", async () => {
-              await fetch("/api/backlog/dispatch-next", {
-                method: "POST",
-                headers: { "content-type": "application/json" },
-                body: JSON.stringify({ agent: "claude" }),
-              });
-              leftTab = "ministers";
-              syncTabButtons();
-              await fetchState();
+          document.getElementById("dispatch-next-btn").addEventListener("click", async () => {
+            await fetch("/api/backlog/dispatch-next", {
+              method: "POST",
+              headers: { "content-type": "application/json" },
+              body: JSON.stringify({ agent: "claude" }),
             });
-          }
+            leftTab = "ministers";
+            syncTabs();
+            await fetchState();
+          });
         } else {
           const sessions = state.tasks.filter((t) => t.state !== "QUEUED");
           el.innerHTML = sessions
             .map((t) => {
               const agent = t.session?.agent || "minister";
               const reaped = Boolean(t.session?.reapedAt);
-              const ram = reaped ? "0 MB (reaped)" : `${t.session?.ramMb || 0} MB`;
+              const ram = reaped ? "0 MB" : `${t.session?.ramMb || 0} MB`;
+              const stateLabel = t.state === "NEEDS_DECISION" ? "PAUSED" : t.state;
               return `
-                <div class="card clickable ${t.taskId === selectedTaskId ? "selected" : ""}" data-task="${t.taskId}">
+                <div class="item clickable ${t.taskId === selectedTaskId ? "selected" : ""}" data-task="${t.taskId}">
                   <div class="row">
-                    <span class="title-sm">${esc(t.repo)}</span>
-                    <span class="badge ${esc(t.state)}">${esc(t.state)}</span>
+                    <span class="name">${esc(t.repo)}</span>
+                    <span class="tag ${esc(t.state)}">${esc(stateLabel)}</span>
                   </div>
-                  <div class="muted-sm">${esc(t.userVerbatim[0]?.text || "")}</div>
-                  <div class="row mono-xs">
-                    <span>${esc(agent)} · ${esc(t.session?.heartbeat || t.state)}</span>
+                  <div class="desc">${esc(t.userVerbatim[0]?.text || "")}</div>
+                  <div class="row meta">
+                    <span>${esc(agent)}</span>
                     <span>${ram}</span>
                   </div>
                 </div>
@@ -513,7 +596,7 @@
           node.addEventListener("click", () => {
             selectedTaskId = node.dataset.task;
             rightTab = "pty";
-            syncTabButtons();
+            syncTabs();
             render();
           });
         });
@@ -522,17 +605,18 @@
       function renderChat() {
         const el = document.getElementById("chat-scroll");
         el.innerHTML = state.chat
-          .map(
-            (m) => `
-            <div class="msg ${esc(m.role)}">
-              <div class="msg-head">
-                <strong>${m.role === "king" ? "YOU (KING)" : "REGENT (PRIME MINISTER)"}</strong>
-                <span>${new Date(m.timestamp).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</span>
+          .map((m) => {
+            const time = new Date(m.timestamp).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+            return `
+              <div class="msg-row ${esc(m.role)}">
+                <div class="msg-meta">
+                  <strong>${m.role === "king" ? "You" : "Regent"}</strong>
+                  <span>${time}</span>
+                </div>
+                <div class="msg-body">${formatMd(m.text)}</div>
               </div>
-              <div>${formatMd(m.text)}</div>
-            </div>
-          `
-          )
+            `;
+          })
           .join("");
         el.scrollTop = el.scrollHeight;
       }
@@ -547,20 +631,20 @@
 
           let html = "";
           if (pending.length === 0) {
-            html += `<div class="card"><div class="title-sm" style="color:var(--green)">Decision Queue Clear</div><div class="muted-sm">No blockers need your input right now. Regent and the Spies are keeping Ministers moving.</div></div>`;
+            html += `<div class="item"><div class="name">All caught up</div><div class="q-ctx">No decisions need your input right now.</div></div>`;
           }
 
           for (const d of pending) {
             html += `
-              <div class="card decision">
+              <div class="item decision">
                 <div class="row">
-                  <span class="mono-xs" style="color:var(--amber)">DECISION · ${esc(d.repo)} (${esc(d.agent)})</span>
-                  <span class="badge NEEDS_DECISION">PENDING</span>
+                  <span class="name">${esc(d.repo)}</span>
+                  <span class="tag NEEDS_DECISION">${esc(d.agent)}</span>
                 </div>
-                <div class="title-sm" style="font-size:14px">${esc(d.question)}</div>
-                ${d.context ? `<div class="muted-sm">${esc(d.context)}</div>` : ""}
-                <input class="note-input" id="note-${d.decisionId}" placeholder="Optional verbatim note appended to Minister..." />
-                <div class="options">
+                <div class="q-title">${esc(d.question)}</div>
+                ${d.context ? `<div class="q-ctx">${esc(d.context)}</div>` : ""}
+                <input class="note-input" id="note-${d.decisionId}" placeholder="Optional note…" />
+                <div class="btn-stack">
                   ${d.options
                     .map(
                       (opt, idx) =>
@@ -570,31 +654,51 @@
                 </div>
                 ${
                   d.ministerRawReport
-                    ? `<details><summary>Verbatim Minister Report (unedited)</summary><pre class="verbatim" style="margin-top:6px">${esc(d.ministerRawReport)}</pre></details>`
+                    ? `<details><summary>Verbatim report</summary><pre class="code-block">${esc(d.ministerRawReport)}</pre></details>`
                     : ""
                 }
               </div>
             `;
           }
 
-          for (const d of superseded) {
+          if (superseded.length > 0) {
             html += `
-              <div class="card superseded">
-                <div class="row">
-                  <span class="mono-xs">${esc(d.repo)} · ${esc(d.decisionId)}</span>
-                  <span class="badge SUPERSEDED">SUPERSEDED</span>
+              <details style="margin-top:4px;padding:0 2px">
+                <summary>Superseded (${superseded.length})</summary>
+                <div style="display:flex;flex-direction:column;gap:6px;margin-top:6px">
+                  ${superseded
+                    .map(
+                      (d) => `
+                      <div class="item" style="opacity:0.65">
+                        <div class="meta">${esc(d.repo)} · retired</div>
+                        <div class="q-ctx" style="text-decoration:line-through">${esc(d.question)}</div>
+                      </div>
+                    `
+                    )
+                    .join("")}
                 </div>
-                <div class="muted-sm" style="text-decoration:line-through">${esc(d.question)}</div>
-                <div class="mono-xs">${esc(d.supersededReason || "Marked stale by Decision Curator Spy")}</div>
-              </div>
+              </details>
             `;
           }
 
           if (answered.length > 0) {
-            html += `<div class="mono-xs" style="margin-top:4px">RECENTLY ANSWERED (${answered.length})</div>`;
-            for (const d of answered) {
-              html += `<div class="card"><div class="row"><span class="title-sm">${esc(d.repo)}</span><span class="badge COMPLETED">ANSWERED</span></div><div class="muted-sm">${esc(d.question)} → <strong>${esc(d.chosenOption)}</strong></div></div>`;
-            }
+            html += `
+              <details style="margin-top:4px;padding:0 2px">
+                <summary>Answered (${answered.length})</summary>
+                <div style="display:flex;flex-direction:column;gap:6px;margin-top:6px">
+                  ${answered
+                    .map(
+                      (d) => `
+                      <div class="item">
+                        <div class="meta">${esc(d.repo)}</div>
+                        <div class="q-ctx">${esc(d.question)} → <strong style="color:var(--text)">${esc(d.chosenOption)}</strong></div>
+                      </div>
+                    `
+                    )
+                    .join("")}
+                </div>
+              </details>
+            `;
           }
 
           el.innerHTML = html;
@@ -617,17 +721,16 @@
           el.innerHTML = state.spies
             .map(
               (s) => `
-              <div class="card">
+              <div class="item">
                 <div class="row">
-                  <span class="title-sm">${esc(s.name)}</span>
-                  <span class="badge ${esc(s.status)}">${esc(s.status)}</span>
+                  <span class="name">${esc(s.name)}</span>
+                  <span class="tag ${esc(s.status)}">${esc(s.status)}</span>
                 </div>
-                <div class="mono-xs" style="color:var(--accent)">Model: ${esc(s.modelTier)}</div>
-                <div class="muted-sm">${esc(s.role)}</div>
-                <pre class="verbatim">${esc(s.lastFinding)}</pre>
-                <div class="row">
-                  <span class="mono-xs">Last sweep: ${new Date(s.lastSweepAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" })}</span>
-                  <button data-sweep="${esc(s.id)}">Sweep Now</button>
+                <div class="meta">${esc(s.modelTier)}</div>
+                <div class="q-ctx">${esc(s.lastFinding)}</div>
+                <div class="row" style="margin-top:2px">
+                  <span class="meta">${new Date(s.lastSweepAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</span>
+                  <button class="ghost" data-sweep="${esc(s.id)}">Sweep</button>
                 </div>
               </div>
             `
@@ -643,10 +746,9 @@
           return;
         }
 
-        // PTY / MCP Inspector for selected task
         const task = state.tasks.find((t) => t.taskId === selectedTaskId) || state.tasks[0];
         if (!task) {
-          el.innerHTML = `<div class="muted-sm">Select a task on the left to inspect its PTY and lossless envelope.</div>`;
+          el.innerHTML = `<div class="desc">Select a task on the left.</div>`;
           return;
         }
         const agent = task.session?.agent || "claude";
@@ -655,22 +757,24 @@
 
         el.innerHTML = `
           <div class="row">
-            <span class="title-sm">${esc(task.repo)} (${esc(task.taskId)})</span>
-            <button class="danger" id="reap-btn" ${!task.session || reaped ? "disabled" : ""}>Reap Minister</button>
+            <span class="name">${esc(task.repo)}</span>
+            <button class="danger" id="reap-btn" ${!task.session || reaped ? "disabled" : ""}>Reap</button>
           </div>
-          <div class="terminal">$ .sandbox-bin/agent-run ${esc(task.repo)} ${esc(agent)}
-==> nono Landlock: ONLY ~/agent-workspace/${esc(task.repo)}
-==> APP_ENV=sandbox | RAM cap: ${state.ministerMemoryCapMb} MB
+          <pre class="code-block" style="margin:0;color:#a7f3d0">$ agent-run ${esc(task.repo)} ${esc(agent)}
+sandbox: devvm + nono (Landlock)
+env:     APP_ENV=sandbox (no .env / no CLIs)
+ram cap: ${state.ministerMemoryCapMb} MB
+
 ${
   isQueued
-    ? `[backlog] Queued (${esc(task.priority)}) — waiting for Regent dispatch.`
+    ? `Queued (${esc(task.priority)}) — awaiting dispatch.`
     : reaped
-    ? `[reaper] Terminated (${esc(task.session.reapReason || "reaped")}) — 0 MB RAM.\n[reaper] Branch ${esc(task.branch)} & verbatim envelope saved.`
-    : `[${esc(agent)}] Active on ${esc(task.branch)}...\n[monitor-spy] Side-note check: ${esc(task.session?.heartbeat || "healthy")}\n[host-mcp] ${esc(state.mcpGatewayUrl)} (redacted, zero secrets in VM)`
-}</div>
-          <details id="prompt-details">
-            <summary>Inspect Lossless PROMPT.md (Golden Rule)</summary>
-            <pre class="verbatim" id="prompt-preview" style="margin-top:6px">Loading...</pre>
+    ? `Reaped (0 MB RAM). Branch ${esc(task.branch)} saved.`
+    : `Running on ${esc(task.branch)} · ${esc(task.session?.heartbeat || "active")}`
+}</pre>
+          <details id="prompt-details" style="margin-top:4px">
+            <summary>Lossless PROMPT.md</summary>
+            <pre class="code-block" id="prompt-preview">Loading…</pre>
           </details>
         `;
 
@@ -693,13 +797,13 @@ ${
         }
       }
 
-      function syncTabButtons() {
+      function syncTabs() {
         document.querySelectorAll("[data-left]").forEach((b) => b.classList.toggle("active", b.dataset.left === leftTab));
         document.querySelectorAll("[data-right]").forEach((b) => b.classList.toggle("active", b.dataset.right === rightTab));
       }
 
       function render() {
-        renderTopBar();
+        renderHeader();
         renderLeft();
         renderChat();
         renderRight();
@@ -708,15 +812,14 @@ ${
       document.querySelectorAll("[data-left]").forEach((btn) => {
         btn.addEventListener("click", () => {
           leftTab = btn.dataset.left;
-          syncTabButtons();
+          syncTabs();
           renderLeft();
         });
       });
-
       document.querySelectorAll("[data-right]").forEach((btn) => {
         btn.addEventListener("click", () => {
           rightTab = btn.dataset.right;
-          syncTabButtons();
+          syncTabs();
           renderRight();
         });
       });
@@ -738,14 +841,12 @@ ${
         input.value = "";
         await sendChat(text);
       });
-
       document.getElementById("chat-input").addEventListener("keydown", (e) => {
         if (e.key === "Enter" && !e.shiftKey) {
           e.preventDefault();
           document.getElementById("chat-form").requestSubmit();
         }
       });
-
       document.querySelectorAll(".chip[data-prompt]").forEach((btn) => {
         btn.addEventListener("click", () => sendChat(btn.dataset.prompt));
       });
@@ -768,7 +869,7 @@ ${
         e.target.reset();
         dialog.close();
         leftTab = "backlog";
-        syncTabButtons();
+        syncTabs();
         await fetchState();
       });
 
