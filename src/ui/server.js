@@ -9,6 +9,7 @@ import { TokenLedger } from "../store/tokens.js";
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const INDEX_HTML_PATH = path.join(__dirname, "index.html");
 const LOGO_JPG_PATH = path.join(__dirname, "assets", "regent-logo.jpg");
+const WORDMARK_JPG_PATH = path.join(__dirname, "assets", "regent-wordmark.jpg");
 
 const PRIORITY_RANK = { P0: 0, P1: 1, P2: 2, P3: 3 };
 
@@ -337,6 +338,13 @@ export function startUiServer({ config, store, backend, port = 7447, host = "127
 
       if (req.method === "GET" && pathname === "/assets/regent-logo.jpg") {
         const img = fs.readFileSync(LOGO_JPG_PATH);
+        res.writeHead(200, { "content-type": "image/jpeg", "cache-control": "no-cache" });
+        res.end(img);
+        return;
+      }
+
+      if (req.method === "GET" && pathname === "/assets/regent-wordmark.jpg") {
+        const img = fs.readFileSync(WORDMARK_JPG_PATH);
         res.writeHead(200, { "content-type": "image/jpeg", "cache-control": "no-cache" });
         res.end(img);
         return;

@@ -75,13 +75,11 @@
         letter-spacing: 0.04em;
         color: var(--text);
       }
-      .logo-img {
-        width: 30px;
+      .wordmark-img {
         height: 30px;
-        border-radius: 7px;
-        border: 1px solid var(--border);
-        object-fit: cover;
+        width: auto;
         display: block;
+        mix-blend-mode: lighten;
       }
       .header-left {
         display: flex;
@@ -459,8 +457,7 @@
     <header>
       <div class="header-left">
         <div class="brand">
-          <img class="logo-img" src="/assets/regent-logo.jpg" alt="Regent" />
-          <span class="brand-title">Regent</span>
+          <img class="wordmark-img" src="/assets/regent-wordmark.jpg" alt="Regent" />
         </div>
         <div class="provider-bar" title="Active CLI provider & Regent model">
           <select id="provider-select" aria-label="Provider"></select>
