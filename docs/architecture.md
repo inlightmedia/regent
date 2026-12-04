@@ -63,11 +63,11 @@ All Spies run on fast/cheap models (`Haiku`, `Flash-Lite`, `mini`) and **never s
 
 ---
 
-## 2.5 Unbiased PR Review Minister & Two-Stage Merge Gate
+## 2.5 The Inquisitor (Unbiased PR Review & Two-Stage Merge Gate)
 
-Before code ever reaches the King for merge, it passes through a dedicated **PR Review Minister** with strict anti-bias isolation:
+Before code ever reaches the King for merge, it passes through **The Inquisitor**—an independent review agent with strict anti-bias isolation:
 
-- **Zero-Bias Fresh Context:** The PR Review Minister receives **zero** Regent chat history, **zero** author-Minister rationalizations, and **zero** Spy commentary. It sees only the codebase, the diff, and the immutable King requirements—and builds its own deep understanding of the application before reviewing.
+- **Zero-Bias Fresh Context:** The Inquisitor receives **zero** Regent chat history, **zero** author-Minister rationalizations, and **zero** Spy commentary. It sees only the codebase, the diff, and the immutable King requirements—and builds its own deep understanding of the application before reviewing.
 - **Three Review Pillars:**
   1. **Performance** (hot paths, query efficiency, memory/RAM pressure, algorithmic bottlenecks)
   2. **Code Cleanliness** (clarity, modularity, edge cases, idiomatic fit with the codebase)

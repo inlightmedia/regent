@@ -270,7 +270,7 @@ export function startUiServer({ config, store, backend, port = 7447, host = "127
         taskComplexity: "simple",
       });
       ledger.record({
-        role: "reviewer:infra-cli",
+        role: "inquisitor:infra-cli",
         roleGroup: "reviewer",
         repo: "infra-cli",
         provider: config.activeProvider,
