@@ -22,12 +22,17 @@ export class AgentSandboxBackend {
     const inRepo = path.join(this.sandboxRepoPath, "bin", "agent-run");
     if (fs.existsSync(inRepo)) return inRepo;
 
+    const legacySibling = path.resolve(this.sandboxRepoPath, "..", "sandbox", "bin", "agent-run");
+    if (fs.existsSync(legacySibling)) return legacySibling;
+
     return inWorkspace;
   }
 
-  buildSpawnPlan({ envelope, agent, promptFile, blockNet = false, dryRun = false }) {
+  buildSpawnPlan({ envelope, agent, promptFile, sessionId, blockNet = false, dryRun = false }) {
     const agentRunBin = this.resolveAgentRunPath();
     const args = [];
+    if (promptFile) args.push("--prompt-file", promptFile);
+    if (sessionId) args.push("--session-id", sessionId);
     if (dryRun) args.push("--dry-run");
     if (blockNet) args.push("--block-net");
     args.push(envelope.repo, agent);
@@ -39,7 +44,8 @@ export class AgentSandboxBackend {
       env: {
         AGENT_WORKSPACE: this.workspaceDir,
         REGENT_TASK_ID: envelope.taskId,
-        REGENT_PROMPT_FILE: promptFile,
+        REGENT_SESSION_ID: sessionId || `sess-${envelope.taskId}`,
+        REGENT_PROMPT_FILE: promptFile || "",
         NODE_OPTIONS: `--max-old-space-size=${Math.min(this.config.ministerMemoryCapMb, 2048)}`,
       },
     };

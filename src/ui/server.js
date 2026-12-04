@@ -4,6 +4,7 @@ import http from "node:http";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { buildLosslessMinisterPrompt } from "../protocol/prompt-builder.js";
+import { MinisterRunner } from "../runtime/runner.js";
 import { TokenLedger } from "../store/tokens.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -220,6 +221,24 @@ export function startUiServer({ config, store, backend, port = 7447, host = "127
   const spiesPath = path.join(stateDir, "spies.json");
   const providerPath = path.join(stateDir, "provider.json");
   const ledger = new TokenLedger(stateDir);
+  const runner = new MinisterRunner({
+    config,
+    store,
+    backend,
+    onEvent: (evt) => {
+      if (evt.type === "decision") {
+        appendChat(
+          "regent",
+          `Minister on \`${evt.taskId}\` paused in **WAITING** state with a Decision Card: *${evt.decision.question}*`
+        );
+      } else if (evt.type === "exit") {
+        appendChat(
+          "regent",
+          `Minister on \`${evt.taskId}\` **EXITED** (code ${evt.code}) and was cleaned up (0 MB RAM).`
+        );
+      }
+    },
+  });
 
   if (demo) {
     seedDemoDataIfEmpty(store, stateDir);
@@ -309,18 +328,11 @@ export function startUiServer({ config, store, backend, port = 7447, host = "127
     return msg;
   }
 
-  function dispatchNextFromBacklog(agent = "claude") {
+  function dispatchNextFromBacklog(agent = "dummy") {
     const queued = sortByPriority(store.list().filter((t) => t.state === "QUEUED"));
     if (queued.length === 0) return null;
     const top = queued[0];
-    store.setSession(top.taskId, {
-      backend: config.backend,
-      agent,
-      pid: Math.floor(41000 + Math.random() * 8000),
-      ramMb: 295,
-      heartbeat: "spawning (nono Landlock)",
-      startedAt: new Date().toISOString(),
-    });
+    runner.launch(top.taskId, { agent });
     return store.get(top.taskId);
   }
 
@@ -372,20 +384,31 @@ export function startUiServer({ config, store, backend, port = 7447, host = "127
       }
 
       if (req.method === "GET" && pathname === "/api/state") {
-        const tasks = store.list();
-        const activeMinisters = tasks.filter((t) => t.session && !t.session.reapedAt && t.session.pid);
+        const tasks = store.list().map((t) => {
+          const live = runner.getRunInfo(t.taskId);
+          return live ? { ...t, liveRun: live } : t;
+        });
+        const activeMinisters = tasks.filter(
+          (t) =>
+            (t.liveRun && (t.liveRun.state === "STARTED" || t.liveRun.state === "WAITING")) ||
+            (!t.liveRun && t.session && !t.session.reapedAt && t.session.pid)
+        );
         const backlog = sortByPriority(tasks.filter((t) => t.state === "QUEUED"));
-        const usedRamMb = activeMinisters.reduce((sum, t) => sum + (t.session?.ramMb || 320), 0);
+        const usedRamMb = activeMinisters.reduce(
+          (sum, t) => sum + (t.liveRun ? t.liveRun.ramMb : t.session?.ramMb || 0),
+          0
+        );
         const decisions = tasks.flatMap((t) =>
           (t.decisionsLog || []).map((d) => ({
             ...d,
             taskId: t.taskId,
             repo: t.repo,
-            agent: t.session?.agent || "minister",
+            agent: t.liveRun?.agent || t.session?.agent || "minister",
           }))
         );
 
         sendJson(res, 200, {
+          demo: Boolean(demo),
           backend: config.backend,
           maxConcurrentMinisters: config.maxConcurrentMinisters,
           ministerMemoryCapMb: config.ministerMemoryCapMb,
@@ -459,16 +482,17 @@ export function startUiServer({ config, store, backend, port = 7447, host = "127
 
       if (req.method === "POST" && pathname === "/api/backlog/dispatch-next") {
         const body = await readJsonBody(req);
-        const dispatched = dispatchNextFromBacklog(body.agent || "claude");
+        const dispatched = dispatchNextFromBacklog(body.agent || "dummy");
         if (!dispatched) {
           sendJson(res, 400, { error: "No queued tasks in Backlog." });
           return;
         }
+        const live = runner.getRunInfo(dispatched.taskId);
         appendChat(
           "regent",
-          `Popped top-priority Backlog item **${dispatched.repo}** (${dispatched.priority}, \`${dispatched.taskId}\`) and spawned a short-lived **${dispatched.session.agent}** Minister inside \`devvm + nono\`.`
+          `Dispatched **${dispatched.repo}** (${dispatched.priority}, \`${dispatched.taskId}\`) — real PID **${live?.pid}** (\`${live?.state}\`).`
         );
-        sendJson(res, 200, dispatched);
+        sendJson(res, 200, { task: dispatched, liveRun: live });
         return;
       }
 
@@ -539,25 +563,24 @@ export function startUiServer({ config, store, backend, port = 7447, host = "127
           choice: body.choice,
           userNote: body.userNote || "",
         });
+        const delivery = runner.deliverDecision(answerMatch[1], decision);
         const task = store.get(answerMatch[1]);
         appendChat(
           "regent",
-          `Delivered your verbatim decision on **${task.repo}** (*"${decision.chosenOption}"*${decision.userNote ? ` — Note: "${decision.userNote}"` : ""}) directly into \`${task.taskId}\`'s immutable envelope. Minister resumed.`
+          delivery.delivered
+            ? `Delivered your verbatim decision (*"${decision.chosenOption}"*) directly to live PID **${delivery.pid}** on **${task.repo}**.`
+            : `Recorded your verbatim decision (*"${decision.chosenOption}"*) in \`${task.taskId}\`'s immutable envelope (no live process attached).`
         );
-        sendJson(res, 200, { decision, task });
+        sendJson(res, 200, { decision, delivery, task });
         return;
       }
 
       const reapMatch = pathname.match(/^\/api\/tasks\/([a-zA-Z0-9_-]+)\/reap$/);
       if (req.method === "POST" && reapMatch) {
-        const task = store.get(reapMatch[1]);
-        if (task.session && task.session.pid && !demo) {
-          await backend.reapSession(task.session);
-        }
-        const updated = store.markReaped(task.taskId, "ui-reap");
+        const updated = runner.reap(reapMatch[1]);
         appendChat(
           "regent",
-          `Reaped Minister for **${updated.repo}** (\`${updated.taskId}\`). Process tree terminated (0 MB RAM); git branch \`${updated.branch}\` and verbatim envelope preserved.`
+          `Reaped Minister for **${updated.repo}** (\`${updated.taskId}\`). Process tree terminated (0 MB RAM).`
         );
         sendJson(res, 200, updated);
         return;

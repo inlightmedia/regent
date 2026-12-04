@@ -592,6 +592,7 @@
           .join("");
 
         document.getElementById("top-metrics").innerHTML = `
+          ${state.demo ? `<span class="tag P1">DEMO SEED</span>` : ""}
           <span class="metric"><span class="dot green"></span><strong>${activeCount}/${state.maxConcurrentMinisters}</strong> ministers</span>
           <span class="metric"><strong>${ramGb}/${capGb} GB</strong> VM</span>
           <span class="metric"><strong>${tokK}</strong> tok</span>
@@ -877,27 +878,27 @@
           el.innerHTML = `<div class="desc">Select a task on the left.</div>`;
           return;
         }
-        const agent = task.session?.agent || "claude";
-        const reaped = Boolean(task.session?.reapedAt);
+        const live = task.liveRun;
+        const agent = live?.agent || task.session?.agent || "claude";
+        const reaped = live ? live.state === "EXITED" : Boolean(task.session?.reapedAt);
         const isQueued = task.state === "QUEUED";
+
+        const ptyText = live
+          ? `pid: ${live.pid ?? "exited"} · state: ${live.state} · rss: ${live.ramMb} MB\n\n${live.logs.join("\n")}`
+          : `$ agent-run ${task.repo} ${agent}\nsandbox: devvm + nono (Landlock)\nenv:     APP_ENV=sandbox (no .env / no CLIs)\nram cap: ${state.ministerMemoryCapMb} MB\n\n${
+              isQueued
+                ? `Queued (${task.priority}) — awaiting dispatch.`
+                : reaped
+                ? `Reaped (0 MB RAM). Branch ${task.branch} saved.`
+                : `Running on ${task.branch} · ${task.session?.heartbeat || "active"}`
+            }`;
 
         el.innerHTML = `
           <div class="row">
             <span class="name">${esc(task.repo)}</span>
-            <button class="danger" id="reap-btn" ${!task.session || reaped ? "disabled" : ""}>Reap</button>
+            <button class="danger" id="reap-btn" ${(!live && !task.session) || reaped ? "disabled" : ""}>Reap</button>
           </div>
-          <pre class="code-block" style="margin:0;color:#a7f3d0">$ agent-run ${esc(task.repo)} ${esc(agent)}
-sandbox: devvm + nono (Landlock)
-env:     APP_ENV=sandbox (no .env / no CLIs)
-ram cap: ${state.ministerMemoryCapMb} MB
-
-${
-  isQueued
-    ? `Queued (${esc(task.priority)}) — awaiting dispatch.`
-    : reaped
-    ? `Reaped (0 MB RAM). Branch ${esc(task.branch)} saved.`
-    : `Running on ${esc(task.branch)} · ${esc(task.session?.heartbeat || "active")}`
-}</pre>
+          <pre class="code-block" style="margin:0;color:#a7f3d0">${esc(ptyText)}</pre>
           <details id="prompt-details" style="margin-top:4px">
             <summary>Lossless PROMPT.md</summary>
             <pre class="code-block" id="prompt-preview">Loading…</pre>

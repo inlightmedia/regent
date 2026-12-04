@@ -1,7 +1,7 @@
 {
   "stateDir": ".regent",
   "backend": "agent-sandbox",
-  "maxConcurrentMinisters": 6,
+  "maxConcurrentMinisters": 2,
   "idleReapMinutes": 15,
   "ministerMemoryCapMb": 1536,
   "activeProvider": "antigravity",
@@ -40,7 +40,7 @@
     }
   },
   "agentSandbox": {
-    "repoPath": "../sandbox",
+    "repoPath": "../agent-sandbox",
     "workspaceDir": "~/agent-workspace",
     "mcpGatewayUrl": "http://127.0.0.1:7337/mcp"
   },
