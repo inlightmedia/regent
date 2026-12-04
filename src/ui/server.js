@@ -8,7 +8,7 @@ import { TokenLedger } from "../store/tokens.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const INDEX_HTML_PATH = path.join(__dirname, "index.html");
-const LOGO_SVG_PATH = path.join(__dirname, "assets", "regent-logo.svg");
+const LOGO_JPG_PATH = path.join(__dirname, "assets", "regent-logo.jpg");
 
 const PRIORITY_RANK = { P0: 0, P1: 1, P2: 2, P3: 3 };
 
@@ -335,10 +335,10 @@ export function startUiServer({ config, store, backend, port = 7447, host = "127
         return;
       }
 
-      if (req.method === "GET" && pathname === "/assets/regent-logo.svg") {
-        const svg = fs.readFileSync(LOGO_SVG_PATH, "utf8");
-        res.writeHead(200, { "content-type": "image/svg+xml; charset=utf-8" });
-        res.end(svg);
+      if (req.method === "GET" && pathname === "/assets/regent-logo.jpg") {
+        const img = fs.readFileSync(LOGO_JPG_PATH);
+        res.writeHead(200, { "content-type": "image/jpeg", "cache-control": "no-cache" });
+        res.end(img);
         return;
       }
 

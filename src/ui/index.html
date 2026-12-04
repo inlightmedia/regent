@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Regent</title>
-    <link rel="icon" type="image/svg+xml" href="/assets/regent-logo.svg" />
+    <link rel="icon" type="image/jpeg" href="/assets/regent-logo.jpg" />
     <style>
       :root {
         --bg: #09090b;
@@ -72,8 +72,11 @@
         white-space: nowrap;
       }
       .logo-img {
-        width: 28px;
-        height: 28px;
+        width: 30px;
+        height: 30px;
+        border-radius: 7px;
+        border: 1px solid var(--border);
+        object-fit: cover;
         display: block;
       }
       .header-left {
@@ -452,7 +455,7 @@
     <header>
       <div class="header-left">
         <div class="brand">
-          <img class="logo-img" src="/assets/regent-logo.svg" alt="Regent" />
+          <img class="logo-img" src="/assets/regent-logo.jpg" alt="Regent" />
           <span>Regent</span>
         </div>
         <div class="provider-bar" title="Active CLI provider & Regent model">
