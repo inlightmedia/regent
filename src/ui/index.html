@@ -4,6 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Regent</title>
+    <link rel="icon" type="image/svg+xml" href="/assets/regent-logo.svg" />
     <style>
       :root {
         --bg: #09090b;
@@ -70,17 +71,54 @@
         letter-spacing: -0.02em;
         white-space: nowrap;
       }
-      .logo {
-        width: 22px;
-        height: 22px;
-        border-radius: 6px;
-        background: var(--text);
-        color: var(--bg);
-        display: grid;
-        place-items: center;
-        font-weight: 800;
-        font-size: 12px;
+      .logo-img {
+        width: 28px;
+        height: 28px;
+        display: block;
       }
+      .header-left {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        min-width: 0;
+      }
+      .provider-bar {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 3px 6px;
+        border-radius: 8px;
+        background: var(--bg);
+        border: 1px solid var(--border);
+      }
+      .provider-bar select {
+        background: transparent;
+        border: none;
+        color: var(--text);
+        font-family: var(--mono);
+        font-size: 11.5px;
+        cursor: pointer;
+        padding: 2px 4px;
+        border-radius: 5px;
+      }
+      .provider-bar select:hover { background: var(--surface-2); }
+      .provider-bar select:focus { outline: none; }
+      .provider-sep { color: var(--text-3); font-size: 11px; }
+      .bar-track {
+        width: 100%;
+        height: 5px;
+        border-radius: 99px;
+        background: var(--bg);
+        overflow: hidden;
+      }
+      .bar-fill {
+        height: 100%;
+        border-radius: 99px;
+        background: var(--text-2);
+      }
+      .bar-fill.indigo { background: var(--indigo); }
+      .bar-fill.green { background: var(--green); }
+      .bar-fill.amber { background: var(--amber); }
       .metrics {
         display: flex;
         align-items: center;
@@ -412,9 +450,16 @@
   </head>
   <body>
     <header>
-      <div class="brand">
-        <div class="logo">R</div>
-        <span>Regent</span>
+      <div class="header-left">
+        <div class="brand">
+          <img class="logo-img" src="/assets/regent-logo.svg" alt="Regent" />
+          <span>Regent</span>
+        </div>
+        <div class="provider-bar" title="Active CLI provider & Regent model">
+          <select id="provider-select" aria-label="Provider"></select>
+          <span class="provider-sep">/</span>
+          <select id="model-select" aria-label="Regent model"></select>
+        </div>
       </div>
       <div class="metrics" id="top-metrics"></div>
     </header>
@@ -459,6 +504,7 @@
           <div class="segmented" id="right-tabs">
             <button class="seg-btn active" data-right="decisions">Decisions<span class="count" id="cnt-decisions"></span></button>
             <button class="seg-btn" data-right="spies">Spies</button>
+            <button class="seg-btn" data-right="finance">Finance</button>
             <button class="seg-btn" data-right="pty">PTY</button>
           </div>
         </div>
@@ -523,10 +569,28 @@
         const activeCount = state.tasks.filter((t) => t.session && !t.session.reapedAt && t.session.pid).length;
         const ramGb = (state.usedRamMb / 1024).toFixed(1);
         const capGb = (state.vmCapMb / 1024).toFixed(0);
+        const tokK = state.finance ? `${Math.round(state.finance.totalTokens / 1000)}k` : "0k";
+
+        // Populate Provider & Model selectors
+        const pSelect = document.getElementById("provider-select");
+        const mSelect = document.getElementById("model-select");
+        const activeP = state.providerState?.activeProvider || "antigravity";
+        const providers = state.providers || {};
+
+        pSelect.innerHTML = Object.entries(providers)
+          .map(([k, v]) => `<option value="${esc(k)}" ${k === activeP ? "selected" : ""}>${esc(v.label)}</option>`)
+          .join("");
+
+        const pModels = providers[activeP]?.models || {};
+        const activeM = state.providerState?.activeModels?.regent || pModels.mid || "";
+        mSelect.innerHTML = Object.entries(pModels)
+          .map(([tier, name]) => `<option value="${esc(name)}" ${name === activeM ? "selected" : ""}>${esc(name)} (${tier})</option>`)
+          .join("");
 
         document.getElementById("top-metrics").innerHTML = `
           <span class="metric"><span class="dot green"></span><strong>${activeCount}/${state.maxConcurrentMinisters}</strong> ministers</span>
           <span class="metric"><strong>${ramGb}/${capGb} GB</strong> VM</span>
+          <span class="metric"><strong>${tokK}</strong> tok</span>
           <span class="metric"><span class="dot ${pendingDec ? "amber" : "green"}"></span><strong>${pendingDec}</strong> ${pendingDec === 1 ? "decision" : "decisions"}</span>
         `;
         document.getElementById("cnt-backlog").textContent = state.backlog.length ? ` ${state.backlog.length}` : "";
@@ -746,6 +810,64 @@
           return;
         }
 
+        if (rightTab === "finance") {
+          const f = state.finance || { totalTokens: 0, cacheHitPct: 0, byRoleGroup: {}, recommendations: [] };
+          const total = Math.max(f.totalTokens, 1);
+          const rows = [
+            { label: "Ministers", val: f.byRoleGroup.ministers || 0, cls: "indigo" },
+            { label: "PR Reviewer", val: f.byRoleGroup.reviewer || 0, cls: "amber" },
+            { label: "Regent", val: f.byRoleGroup.regent || 0, cls: "" },
+            { label: "Spies", val: f.byRoleGroup.spies || 0, cls: "green" },
+          ];
+
+          let html = `
+            <div class="item">
+              <div class="row">
+                <span class="name">Token Treasury</span>
+                <span class="tag COMPLETED">${f.cacheHitPct}% cached</span>
+              </div>
+              <div class="meta">${f.totalTokens.toLocaleString()} total tokens · local ledger</div>
+              <div style="display:flex;flex-direction:column;gap:8px;margin-top:4px">
+                ${rows
+                  .map((r) => {
+                    const pct = Math.round((r.val / total) * 100);
+                    return `
+                      <div>
+                        <div class="row meta" style="margin-bottom:3px">
+                          <span>${r.label}</span>
+                          <span>${(r.val / 1000).toFixed(1)}k (${pct}%)</span>
+                        </div>
+                        <div class="bar-track"><div class="bar-fill ${r.cls}" style="width:${pct}%"></div></div>
+                      </div>
+                    `;
+                  })
+                  .join("")}
+              </div>
+            </div>
+          `;
+
+          if (f.recommendations.length > 0) {
+            html += f.recommendations
+              .map(
+                (rec) => `
+                <div class="item ${rec.kind === "escalate" ? "decision" : ""}">
+                  <div class="row">
+                    <span class="name">${esc(rec.title)}</span>
+                    <span class="tag ${rec.kind === "escalate" ? "P0" : "P1"}">${rec.kind.toUpperCase()}</span>
+                  </div>
+                  <div class="q-ctx">${esc(rec.detail)}</div>
+                </div>
+              `
+              )
+              .join("");
+          } else {
+            html += `<div class="item"><div class="name">No waste detected</div><div class="q-ctx">Model tiers match task complexity.</div></div>`;
+          }
+
+          el.innerHTML = html;
+          return;
+        }
+
         const task = state.tasks.find((t) => t.taskId === selectedTaskId) || state.tasks[0];
         if (!task) {
           el.innerHTML = `<div class="desc">Select a task on the left.</div>`;
@@ -870,6 +992,24 @@ ${
         dialog.close();
         leftTab = "backlog";
         syncTabs();
+        await fetchState();
+      });
+
+      document.getElementById("provider-select").addEventListener("change", async (e) => {
+        await fetch("/api/provider", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ provider: e.target.value }),
+        });
+        await fetchState();
+      });
+      document.getElementById("model-select").addEventListener("change", async (e) => {
+        const provider = document.getElementById("provider-select").value;
+        await fetch("/api/provider", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ provider, regentModel: e.target.value }),
+        });
         await fetchState();
       });
 

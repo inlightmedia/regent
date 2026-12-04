@@ -6,6 +6,7 @@ import test from "node:test";
 import { createBackend } from "../src/backends/index.js";
 import { buildLosslessMinisterPrompt } from "../src/protocol/prompt-builder.js";
 import { EnvelopeStore } from "../src/store/envelopes.js";
+import { TokenLedger } from "../src/store/tokens.js";
 
 function makeTempDir() {
   return fs.mkdtempSync(path.join(os.tmpdir(), "regent-test-"));
@@ -100,4 +101,41 @@ test("Pluggable backends build valid dry-run spawn plans for agent-sandbox and g
   assert.equal(gRes.dryRun, true);
   assert.equal(gRes.plan.backend, "gondolin");
   assert.deepEqual(gRes.plan.allowedHosts, ["api.anthropic.com"]);
+});
+
+test("TokenLedger detects over-provisioned waste and mid-stream escalation candidates", () => {
+  const dir = makeTempDir();
+  const ledger = new TokenLedger(dir);
+
+  ledger.record({
+    role: "minister:docs",
+    roleGroup: "ministers",
+    repo: "docs-site",
+    provider: "antigravity",
+    model: "gemini-4-pro",
+    tier: "heavy",
+    inputTokens: 18000,
+    outputTokens: 2000,
+    cachedTokens: 10000,
+    taskComplexity: "simple",
+  });
+
+  ledger.record({
+    role: "minister:payments",
+    roleGroup: "ministers",
+    repo: "payments-api",
+    provider: "antigravity",
+    model: "gemini-4-flash-lite",
+    tier: "fast",
+    inputTokens: 24000,
+    outputTokens: 6000,
+    cachedTokens: 14000,
+    retries: 4,
+    outcome: "rework",
+  });
+
+  const summary = ledger.summarize();
+  assert.equal(summary.totalTokens, 50000);
+  assert.ok(summary.recommendations.some((r) => r.kind === "downgrade"));
+  assert.ok(summary.recommendations.some((r) => r.kind === "escalate"));
 });

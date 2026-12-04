@@ -4,6 +4,41 @@
   "maxConcurrentMinisters": 6,
   "idleReapMinutes": 15,
   "ministerMemoryCapMb": 1536,
+  "activeProvider": "antigravity",
+  "activeModels": {
+    "regent": "gemini-4-neon",
+    "spies": "gemini-4-flash-lite",
+    "ministerDefault": "gemini-4-flash"
+  },
+  "providers": {
+    "antigravity": {
+      "label": "Antigravity",
+      "cli": "agy",
+      "models": {
+        "heavy": "gemini-4-pro",
+        "mid": "gemini-4-neon",
+        "fast": "gemini-4-flash-lite"
+      }
+    },
+    "claude": {
+      "label": "Claude Code",
+      "cli": "claude",
+      "models": {
+        "heavy": "opus-4",
+        "mid": "sonnet-4",
+        "fast": "haiku-4"
+      }
+    },
+    "codex": {
+      "label": "OpenAI Codex",
+      "cli": "codex",
+      "models": {
+        "heavy": "gpt-5-codex",
+        "mid": "gpt-5",
+        "fast": "gpt-5-mini"
+      }
+    }
+  },
   "agentSandbox": {
     "repoPath": "../sandbox",
     "workspaceDir": "~/agent-workspace",

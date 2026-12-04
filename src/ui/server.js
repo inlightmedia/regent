@@ -4,9 +4,11 @@ import http from "node:http";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { buildLosslessMinisterPrompt } from "../protocol/prompt-builder.js";
+import { TokenLedger } from "../store/tokens.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const INDEX_HTML_PATH = path.join(__dirname, "index.html");
+const LOGO_SVG_PATH = path.join(__dirname, "assets", "regent-logo.svg");
 
 const PRIORITY_RANK = { P0: 0, P1: 1, P2: 2, P3: 3 };
 
@@ -215,12 +217,83 @@ export function startUiServer({ config, store, backend, port = 7447, host = "127
   const stateDir = config.stateDirResolved;
   const chatPath = path.join(stateDir, "chat.json");
   const spiesPath = path.join(stateDir, "spies.json");
+  const providerPath = path.join(stateDir, "provider.json");
+  const ledger = new TokenLedger(stateDir);
 
   if (demo) {
     seedDemoDataIfEmpty(store, stateDir);
+    if (ledger.readAll().length === 0) {
+      ledger.record({
+        role: "regent",
+        roleGroup: "regent",
+        provider: config.activeProvider,
+        model: config.activeModels?.regent || "gemini-4-neon",
+        tier: "mid",
+        inputTokens: 14200,
+        outputTokens: 1950,
+        cachedTokens: 9800,
+      });
+      ledger.record({
+        role: "spy:monitor",
+        roleGroup: "spies",
+        provider: config.activeProvider,
+        model: config.activeModels?.spies || "gemini-4-flash-lite",
+        tier: "fast",
+        inputTokens: 6400,
+        outputTokens: 620,
+        cachedTokens: 4900,
+      });
+      ledger.record({
+        role: "minister:payments-api",
+        roleGroup: "ministers",
+        repo: "payments-api",
+        provider: config.activeProvider,
+        model: "gemini-4-flash-lite",
+        tier: "fast",
+        inputTokens: 28500,
+        outputTokens: 5400,
+        cachedTokens: 18200,
+        retries: 3,
+        outcome: "rework",
+        taskComplexity: "complex",
+      });
+      ledger.record({
+        role: "minister:docs-site",
+        roleGroup: "ministers",
+        repo: "docs-site",
+        provider: config.activeProvider,
+        model: "gemini-4-pro",
+        tier: "heavy",
+        inputTokens: 21000,
+        outputTokens: 1800,
+        cachedTokens: 12000,
+        taskComplexity: "simple",
+      });
+      ledger.record({
+        role: "reviewer:infra-cli",
+        roleGroup: "reviewer",
+        repo: "infra-cli",
+        provider: config.activeProvider,
+        model: "gemini-4-neon",
+        tier: "mid",
+        inputTokens: 16800,
+        outputTokens: 2400,
+        cachedTokens: 11200,
+      });
+    }
   }
   if (!fs.existsSync(spiesPath)) writeJsonFile(spiesPath, defaultSpies());
   if (!fs.existsSync(chatPath)) writeJsonFile(chatPath, []);
+  if (!fs.existsSync(providerPath)) {
+    writeJsonFile(providerPath, {
+      activeProvider: config.activeProvider || "antigravity",
+      activeModels: config.activeModels || {
+        regent: "gemini-4-neon",
+        spies: "gemini-4-flash-lite",
+        ministerDefault: "gemini-4-flash",
+      },
+    });
+  }
 
   function appendChat(role, text) {
     const chat = readJsonFile(chatPath, []);
@@ -262,6 +335,34 @@ export function startUiServer({ config, store, backend, port = 7447, host = "127
         return;
       }
 
+      if (req.method === "GET" && pathname === "/assets/regent-logo.svg") {
+        const svg = fs.readFileSync(LOGO_SVG_PATH, "utf8");
+        res.writeHead(200, { "content-type": "image/svg+xml; charset=utf-8" });
+        res.end(svg);
+        return;
+      }
+
+      if (req.method === "POST" && pathname === "/api/provider") {
+        const body = await readJsonBody(req);
+        const providerKey = body.provider;
+        const providers = config.providers || {};
+        if (!providers[providerKey]) {
+          throw new Error(`Unknown provider "${providerKey}"`);
+        }
+        const pModels = providers[providerKey].models;
+        const next = {
+          activeProvider: providerKey,
+          activeModels: {
+            regent: body.regentModel || pModels.mid,
+            spies: pModels.fast,
+            ministerDefault: pModels.mid,
+          },
+        };
+        writeJsonFile(providerPath, next);
+        sendJson(res, 200, next);
+        return;
+      }
+
       if (req.method === "GET" && pathname === "/api/state") {
         const tasks = store.list();
         const activeMinisters = tasks.filter((t) => t.session && !t.session.reapedAt && t.session.pid);
@@ -281,6 +382,12 @@ export function startUiServer({ config, store, backend, port = 7447, host = "127
           maxConcurrentMinisters: config.maxConcurrentMinisters,
           ministerMemoryCapMb: config.ministerMemoryCapMb,
           mcpGatewayUrl: config.agentSandbox?.mcpGatewayUrl || "http://127.0.0.1:7337/mcp",
+          providers: config.providers || {},
+          providerState: readJsonFile(providerPath, {
+            activeProvider: config.activeProvider || "antigravity",
+            activeModels: config.activeModels || {},
+          }),
+          finance: ledger.summarize(),
           usedRamMb,
           vmCapMb: 10240,
           tasks,

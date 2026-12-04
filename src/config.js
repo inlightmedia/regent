@@ -26,6 +26,15 @@ export function loadConfig(customRoot = REPO_ROOT) {
     ),
     idleReapMinutes: Number(local.idleReapMinutes || base.idleReapMinutes || 15),
     ministerMemoryCapMb: Number(local.ministerMemoryCapMb || base.ministerMemoryCapMb || 1536),
+    activeProvider: process.env.REGENT_PROVIDER || local.activeProvider || base.activeProvider || "antigravity",
+    activeModels: {
+      ...(base.activeModels || {}),
+      ...(local.activeModels || {}),
+    },
+    providers: {
+      ...(base.providers || {}),
+      ...(local.providers || {}),
+    },
     agentSandbox: {
       ...(base.agentSandbox || {}),
       ...(local.agentSandbox || {}),
