@@ -66,10 +66,14 @@
         display: flex;
         align-items: center;
         gap: 9px;
-        font-weight: 600;
-        font-size: 14px;
-        letter-spacing: -0.02em;
         white-space: nowrap;
+      }
+      .brand-title {
+        font-family: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Georgia, serif;
+        font-weight: 600;
+        font-size: 16.5px;
+        letter-spacing: 0.04em;
+        color: var(--text);
       }
       .logo-img {
         width: 30px;
@@ -456,7 +460,7 @@
       <div class="header-left">
         <div class="brand">
           <img class="logo-img" src="/assets/regent-logo.jpg" alt="Regent" />
-          <span>Regent</span>
+          <span class="brand-title">Regent</span>
         </div>
         <div class="provider-bar" title="Active CLI provider & Regent model">
           <select id="provider-select" aria-label="Provider"></select>
@@ -507,7 +511,7 @@
           <div class="segmented" id="right-tabs">
             <button class="seg-btn active" data-right="decisions">Decisions<span class="count" id="cnt-decisions"></span></button>
             <button class="seg-btn" data-right="spies">Spies</button>
-            <button class="seg-btn" data-right="finance">Finance</button>
+            <button class="seg-btn" data-right="finance">Steward</button>
             <button class="seg-btn" data-right="pty">PTY</button>
           </div>
         </div>
@@ -826,7 +830,7 @@
           let html = `
             <div class="item">
               <div class="row">
-                <span class="name">Token Treasury</span>
+                <span class="name">Steward · Treasury</span>
                 <span class="tag COMPLETED">${f.cacheHitPct}% cached</span>
               </div>
               <div class="meta">${f.totalTokens.toLocaleString()} total tokens · local ledger</div>

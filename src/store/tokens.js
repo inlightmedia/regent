@@ -2,7 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 
 /**
- * Local Token Analytics Ledger ("Minister of Finance").
+ * Local Token Analytics Ledger ("The Steward").
  *
  * Appends per-call token usage to `.regent/tokens.jsonl` (100% local, zero telemetry)
  * and analyzes waste, prompt-cache efficiency, over-provisioned heavy calls,
