@@ -4,6 +4,7 @@ import http from "node:http";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { buildLosslessMinisterPrompt } from "../protocol/prompt-builder.js";
+import { RegentChatQueue } from "../runtime/chat-queue.js";
 import { MinisterRunner } from "../runtime/runner.js";
 import { TokenLedger } from "../store/tokens.js";
 
@@ -328,6 +329,69 @@ export function startUiServer({ config, store, backend, port = 7447, host = "127
     return msg;
   }
 
+  function handleRegentTurn(text) {
+    const lower = text.toLowerCase();
+    let reply = "";
+    if (lower.includes("dispatch") || lower.includes("next task") || lower.includes("start top")) {
+      const dispatched = dispatchNextFromBacklog("dummy");
+      if (dispatched) {
+        const live = runner.getRunInfo(dispatched.taskId);
+        reply = `Dispatched top Backlog item **${dispatched.repo}** (${dispatched.priority}, \`${dispatched.taskId}\`) — real PID **${live?.pid}** (\`${live?.state}\`).`;
+      } else {
+        reply = "The Backlog is currently empty. Tell me a repo and task to queue, or click **+ Add** on the left.";
+      }
+    } else if (lower.includes("reap") || lower.includes("clean")) {
+      const active = store.list().filter((t) => t.state === "COMPLETED" && t.session && !t.session.reapedAt);
+      for (const t of active) runner.reap(t.taskId);
+      reply =
+        active.length > 0
+          ? `Reaped ${active.length} completed Minister(s) and reclaimed their RAM.`
+          : "All completed Ministers are already reaped (0 zombie sessions).";
+    } else if (lower.includes("status") || lower.includes("stuck") || lower.includes("fleet")) {
+      const tasks = store.list();
+      const active = tasks.filter((t) => t.session && !t.session.reapedAt && t.session.pid);
+      const pending = tasks.reduce(
+        (n, t) => n + t.decisionsLog.filter((d) => d.status === "PENDING").length,
+        0
+      );
+      const queued = tasks.filter((t) => t.state === "QUEUED").length;
+      reply = `**Fleet Brief:** ${active.length} active Minister(s), ${queued} queued in Backlog, ${pending} pending Decision Card(s). No stuck or looping agents detected.`;
+    } else {
+      const repoMatch = text.match(/\b([a-z0-9]+-[a-z0-9-]+)\b/i);
+      const targetRepo = repoMatch ? repoMatch[1] : "payments-api";
+      const created = store.createTask({
+        repo: targetRepo,
+        priority: lower.includes("urgent") || lower.includes("p0") ? "P0" : "P1",
+        triageReason: "Captured verbatim from King chat.",
+        userMessage: text,
+      });
+      reply = `Recorded verbatim into \`${created.taskId}\` (**${created.repo}**, ${created.priority}) in the Backlog — zero truncation. Say **"dispatch next"** to run it immediately.`;
+    }
+    appendChat("regent", reply);
+  }
+
+  const chatQueue = new RegentChatQueue({
+    turnDelayMs: 2200,
+    onProcess: (turn) => handleRegentTurn(turn.text),
+    onInterrupt: ({ pausedTurn, interruptItem, triage }) => {
+      appendChat("king", `[Send now] ${interruptItem.text}`);
+      appendChat(
+        "regent",
+        `**Interrupted active turn** (\`${triage.action}\`): ${triage.reason}`
+      );
+      if (triage.action === "ASK_KING") {
+        const firstTask = store.list()[0];
+        if (firstTask) {
+          store.addDecisionCard(firstTask.taskId, {
+            question: `How should I handle your interrupt: "${interruptItem.text.slice(0, 70)}"?`,
+            options: triage.options,
+            context: `Currently processing: "${pausedTurn.text.slice(0, 90)}"`,
+          });
+        }
+      }
+    },
+  });
+
   function dispatchNextFromBacklog(agent = "dummy") {
     const queued = sortByPriority(store.list().filter((t) => t.state === "QUEUED"));
     if (queued.length === 0) return null;
@@ -425,6 +489,7 @@ export function startUiServer({ config, store, backend, port = 7447, host = "127
           backlog,
           decisions,
           chat: readJsonFile(chatPath, []),
+          chatQueue: chatQueue.getState(),
           spies: readJsonFile(spiesPath, defaultSpies()),
         });
         return;
@@ -435,48 +500,36 @@ export function startUiServer({ config, store, backend, port = 7447, host = "127
         const text = (body.text || "").trim();
         if (!text) throw new Error("Message cannot be empty.");
 
-        appendChat("king", text);
-        const lower = text.toLowerCase();
-
-        let reply = "";
-        if (lower.includes("dispatch") || lower.includes("next task") || lower.includes("start top")) {
-          const dispatched = dispatchNextFromBacklog("claude");
-          if (dispatched) {
-            reply = `Dispatched top Backlog item **${dispatched.repo}** (${dispatched.priority}, \`${dispatched.taskId}\`) to a fresh short-lived **Claude Code** Minister inside \`devvm + nono\`. Monitor Spy is now watching its heartbeat.`;
-          } else {
-            reply = "The Backlog is currently empty. Tell me a repo and task to queue, or click **+ Backlog** on the left.";
-          }
-        } else if (lower.includes("reap") || lower.includes("clean")) {
-          const active = store.list().filter((t) => t.state === "COMPLETED" && t.session && !t.session.reapedAt);
-          for (const t of active) store.markReaped(t.taskId, "regent-chat-reap");
-          reply =
-            active.length > 0
-              ? `Reaped ${active.length} completed Minister(s) and reclaimed their RAM.`
-              : "All completed Ministers are already reaped (0 zombie sessions).";
-        } else if (lower.includes("status") || lower.includes("stuck")) {
-          const tasks = store.list();
-          const active = tasks.filter((t) => t.session && !t.session.reapedAt && t.session.pid);
-          const pending = tasks.reduce(
-            (n, t) => n + t.decisionsLog.filter((d) => d.status === "PENDING").length,
-            0
-          );
-          const queued = tasks.filter((t) => t.state === "QUEUED").length;
-          reply = `**Fleet Brief (via Monitor Spy):** ${active.length} active Minister(s), ${queued} queued in Backlog, ${pending} pending Decision Card(s). No stuck or looping agents detected.`;
-        } else {
-          // Capture the King's verbatim direction into a new Backlog task if it looks like work
-          const repoMatch = text.match(/\b([a-z0-9]+-[a-z0-9-]+)\b/i);
-          const targetRepo = repoMatch ? repoMatch[1] : "payments-api";
-          const created = store.createTask({
-            repo: targetRepo,
-            priority: lower.includes("urgent") || lower.includes("p0") ? "P0" : "P1",
-            triageReason: "Captured verbatim from King chat; queued for Backlog Triage Spy.",
-            userMessage: text,
-          });
-          reply = `Recorded your exact verbatim instructions into immutable envelope \`${created.taskId}\` (**${created.repo}**, ${created.priority}) in the Backlog—zero summarization, zero information loss. Backlog Triage Spy will keep it ordered, or say **"dispatch next"** to spin up a Minister immediately.`;
+        const result = chatQueue.enqueue(text);
+        if (!result.queued) {
+          appendChat("king", text);
         }
+        sendJson(res, 200, {
+          ok: true,
+          queued: result.queued,
+          item: result.item,
+          chatQueue: chatQueue.getState(),
+          chat: readJsonFile(chatPath, []),
+        });
+        return;
+      }
 
-        appendChat("regent", reply);
-        sendJson(res, 200, { ok: true, chat: readJsonFile(chatPath, []) });
+      const sendNowMatch = pathname.match(/^\/api\/chat\/queue\/([a-zA-Z0-9_-]+)\/send-now$/);
+      if (req.method === "POST" && sendNowMatch) {
+        const result = chatQueue.sendNow(sendNowMatch[1]);
+        sendJson(res, 200, {
+          ok: true,
+          ...result,
+          chatQueue: chatQueue.getState(),
+          chat: readJsonFile(chatPath, []),
+        });
+        return;
+      }
+
+      const cancelQueueMatch = pathname.match(/^\/api\/chat\/queue\/([a-zA-Z0-9_-]+)$/);
+      if (req.method === "DELETE" && cancelQueueMatch) {
+        chatQueue.cancel(cancelQueueMatch[1]);
+        sendJson(res, 200, { ok: true, chatQueue: chatQueue.getState() });
         return;
       }
 

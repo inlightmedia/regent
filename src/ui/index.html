@@ -294,6 +294,39 @@
         color: #d4d4d8;
       }
 
+      .queue-tray {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+      .queue-item {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        padding: 6px 10px;
+        border-radius: 8px;
+        background: var(--surface);
+        border: 1px solid var(--border-strong);
+        font-size: 12px;
+      }
+      .queue-text {
+        color: var(--text-2);
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        flex: 1;
+        min-width: 0;
+      }
+      .queue-actions { display: inline-flex; align-items: center; gap: 5px; flex-shrink: 0; }
+      .busy-indicator {
+        font-size: 11.5px;
+        font-family: var(--mono);
+        color: var(--amber);
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+      }
       .composer-bar {
         flex-shrink: 0;
         padding: 12px 24px 16px;
@@ -485,6 +518,7 @@
       <section class="chat-col">
         <div class="chat-scroll" id="chat-scroll"></div>
         <div class="composer-bar">
+          <div class="queue-tray" id="queue-tray"></div>
           <div class="quick-row">
             <button class="chip" data-prompt="Dispatch next top-priority task from the backlog">Dispatch top P0</button>
             <button class="chip" data-prompt="Status check — are any Ministers stuck?">Check fleet</button>
@@ -673,7 +707,8 @@
 
       function renderChat() {
         const el = document.getElementById("chat-scroll");
-        el.innerHTML = state.chat
+        const q = state.chatQueue || { status: "IDLE", queued: [] };
+        let html = state.chat
           .map((m) => {
             const time = new Date(m.timestamp).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
             return `
@@ -687,7 +722,55 @@
             `;
           })
           .join("");
+
+        if (q.status === "PROCESSING") {
+          html += `<div class="busy-indicator"><span class="dot amber"></span>Regent is processing… new messages queue automatically (click "Send now" to interrupt)</div>`;
+        } else if (q.status === "PAUSED_FOR_INTERRUPT") {
+          html += `<div class="busy-indicator"><span class="dot amber"></span>Regent paused for interrupt — choose how to proceed in Decisions</div>`;
+        }
+
+        el.innerHTML = html;
         el.scrollTop = el.scrollHeight;
+
+        // Render queued messages tray above composer
+        const tray = document.getElementById("queue-tray");
+        if (q.queued && q.queued.length > 0) {
+          tray.innerHTML = q.queued
+            .map(
+              (item) => `
+              <div class="queue-item">
+                <span class="tag P2">QUEUED</span>
+                <span class="queue-text">${esc(item.text)}</span>
+                <div class="queue-actions">
+                  <button class="primary" style="padding:3px 9px;font-size:11px" data-send-now="${esc(item.id)}">Send now</button>
+                  <button class="ghost" style="padding:2px 6px;font-size:11px" data-cancel-q="${esc(item.id)}" title="Remove from queue">×</button>
+                </div>
+              </div>
+            `
+            )
+            .join("");
+
+          tray.querySelectorAll("[data-send-now]").forEach((btn) => {
+            btn.addEventListener("click", async () => {
+              await fetch(`/api/chat/queue/${btn.dataset.sendNow}/send-now`, { method: "POST" });
+              await fetchState();
+            });
+          });
+          tray.querySelectorAll("[data-cancel-q]").forEach((btn) => {
+            btn.addEventListener("click", async () => {
+              await fetch(`/api/chat/queue/${btn.dataset.cancelQ}`, { method: "DELETE" });
+              await fetchState();
+            });
+          });
+        } else {
+          tray.innerHTML = "";
+        }
+
+        // Auto-poll while Regent is processing a turn
+        if (q.status === "PROCESSING") {
+          clearTimeout(window.__regentPoll);
+          window.__regentPoll = setTimeout(fetchState, 600);
+        }
       }
 
       function renderRight() {

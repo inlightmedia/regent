@@ -80,6 +80,14 @@ Before code ever reaches the King for merge, it passes through **The Inquisitor*
 
 ## 3. Two-Plane Communication & The Executive Signal-to-Noise Filter
 
+### Talking to Regent While Busy: Queue-by-Default & "Send Now" Interrupt Triage
+- **Default (Non-Interrupting Queue):** If you message Regent while it is busy processing your previous request, your message is queued in order right above the composer so Regent finishes cleanly without losing context.
+- **Emergency Override (`Send now`):** Clicking **`Send now`** on a queued message pauses Regent's active turn and triggers a 3-way triage:
+  1. **Prioritize new (`PRIORITIZE_NEW`)** — Pause current work, handle the new urgent task first, then resume.
+  2. **Finish current first (`FINISH_CURRENT_FIRST`)** — Complete the in-flight turn, then immediately process the new message next.
+  3. **Re-plan current (`MODIFY_CURRENT_WITH_NEW_INFO`)** — Fold the new verbatim information into the current task and re-plan before proceeding.
+  4. **Ask (`ASK_KING`)** — If priority or relationship to the current task is ambiguous, Regent surfaces a 3-option Decision Card so you choose.
+
 A huge amount of coordination happens continuously between **Regent ↔ Spies ↔ Ministers**. The King must **never** be blasted with that operational noise.
 
 ### Internal Plane (Silent by Default)
