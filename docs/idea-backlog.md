@@ -39,8 +39,10 @@ A running list of high-value patterns and features gathered from open-source age
 ---
 
 ## 6. Future Courier Security Enhancements *(In `agent-sandbox`)*
-- **Ingress Prompt-Injection Scanning:** Scan incoming PR comments, issue bodies, and external API payloads before they enter a Minister's context.
-- **Egress High-Risk Data Scanning:** Inspect outbound commands and payloads for PII/secret exfiltration before anything leaves the sandbox.
+- **100% Offline 3-Stage Ingress/Egress Scrubber (Zero Cloud Exposure — Never Forces Secret Rotation):**
+  1. **Fast Signature + Shannon Entropy (`Gitleaks` / `detect-secrets`):** `<5ms` catch for known API key prefixes, JWTs, private keys, DB URLs, and high-entropy tokens without mangling normal words/IDs.
+  2. **Offline Local Transformer NER (`GLiNER` via ONNX Runtime / Hugging Face):** Context-aware zero-shot detection of non-standard or low-entropy secrets (e.g. `"the staging password is blue-mango-42"`) running 100% locally on CPU/Apple Silicon.
+  3. **Offline PII & Prompt-Injection Guard (`Microsoft Presidio` + `LLM Guard` ONNX):** Masks customer PII and detects indirect prompt-injection payloads in incoming Slack, Jira, and PR comment text before any byte reaches a cloud LLM or Minister.
 
 ---
 
