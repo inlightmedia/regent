@@ -118,3 +118,27 @@ Regent filters out all noise and bubbles up **only** what actually moves the pro
 - Every task carries an append-only **Immutable Task Envelope** (`userVerbatim` + `decisionsLog`).
 - Regent and the Scouts can *add* research, priority rankings, and recommendations, but **cannot edit, omit, or truncate** your verbatim instructions or a Minister's raw report.
 - Every Decision Card displays Regent's framing, recommendation, and Yes/No or multiple-choice buttons at the top, with the **unedited verbatim Minister report** attached underneath.
+
+---
+
+## 5. Token Efficiency: Pure-Orchestrator Hierarchy & Deterministic Cache Guard
+
+### A. Pure-Orchestrator Hierarchy (Model + Thinking-Level Routing)
+Expensive reasoning models never do menial legwork (tool shuffling, boilerplate edits, log scraping):
+- **Regent (Main Orchestrator):**
+  - For small, clearly bounded jobs (tool calls, fetching/moving data): spawns a lightweight **Subagent** with an explicit `{ modelTier: "fast", thinking: "low" }`.
+  - For larger features: spawns a **Minister (Sub-Orchestrator)**.
+- **Ministers (Sub-Orchestrators):**
+  - Receive the immutable feature spec from Regent, break it into bounded chunks, and **delegate each chunk to right-sized Subagents** (assigning model tier + thinking level per chunk).
+  - Review and validate each Subagent's output—sending it back or escalating to a stronger model if it fails validation.
+
+### B. The Steward's Deterministic Cache Guard (Pre-Expiry Compaction)
+Prompt caches give ~90% discounts on reads, but expire after provider-specific idle windows:
+- **Anthropic Claude:** `5m` (API default) or `60m` (`1h` extended / Claude Code `promptCacheTtl`)
+- **OpenAI (Codex / API):** `30m` (default) or `12h` (extended)
+- **Google Gemini 4:** `5m` minimum sliding window (implicit, up to 24h under low load)
+
+Instead of burning LLM tokens to watch a clock, **The Steward** runs a **100% deterministic `CacheGuard` (`src/runtime/cache-guard.js`)**:
+- Tracks `{ sessionId, providerProfile, lastActivityAt, contextTokens, alreadyCompacted }`.
+- When an idle session has `contextTokens >= 20,000` and reaches **85% of its cache TTL** (e.g., 51 min on Claude `1h`, 25.5 min on OpenAI `30m`, 4.25 min on `5m`), it triggers **pre-expiry compaction** while the cache is still warm (~0.1× read cost)—so when the Monarch returns later, the session resumes cheaply at a fraction of the token size instead of paying a cold cache-write penalty.
+- Never double-compacts an already-compacted idle session, and skips small sessions below the token threshold.
