@@ -259,7 +259,7 @@
         gap: 6px;
         max-width: 66ch;
       }
-      .msg-row.king {
+      .msg-row.monarch {
         align-self: flex-end;
         align-items: flex-end;
       }
@@ -277,7 +277,7 @@
         color: var(--text);
         white-space: pre-wrap;
       }
-      .msg-row.king .msg-body {
+      .msg-row.monarch .msg-body {
         background: var(--surface-2);
         border: 1px solid var(--border-strong);
         padding: 10px 14px;
@@ -714,7 +714,7 @@
             return `
               <div class="msg-row ${esc(m.role)}">
                 <div class="msg-meta">
-                  <strong>${m.role === "king" ? "You" : "Regent"}</strong>
+                  <strong>${m.role === "monarch" ? "You" : "Regent"}</strong>
                   <span>${time}</span>
                 </div>
                 <div class="msg-body">${formatMd(m.text)}</div>

@@ -25,7 +25,7 @@ test("triageInterrupt classifies preempt, defer, modify/re-plan, and ambiguous a
     "Add webhook retries to payments-api",
     "Look into billing invoices in stripe"
   );
-  assert.equal(ask.action, "ASK_KING");
+  assert.equal(ask.action, "ASK_MONARCH");
   assert.equal(ask.options.length, 3);
 });
 

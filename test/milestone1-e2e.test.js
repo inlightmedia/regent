@@ -38,7 +38,7 @@ test("Milestone 1 E2E: multiline prompt -> real process -> WAITING -> Decision C
   const multilineInstruction = [
     "Line 1: Preserve every single character — quotes \"double\" & 'single'.",
     "Line 2: Backticks `APP_ENV=sandbox` and $DOLLAR_SIGNS must survive.",
-    "Line 3: Final line of verbatim King instructions.",
+    "Line 3: Final line of verbatim Monarch instructions.",
   ].join("\n");
 
   const t1 = store.createTask({ repo: "payments-api", userMessage: multilineInstruction });

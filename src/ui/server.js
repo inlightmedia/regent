@@ -362,7 +362,7 @@ export function startUiServer({ config, store, backend, port = 7447, host = "127
       const created = store.createTask({
         repo: targetRepo,
         priority: lower.includes("urgent") || lower.includes("p0") ? "P0" : "P1",
-        triageReason: "Captured verbatim from King chat.",
+        triageReason: "Captured verbatim from Monarch chat.",
         userMessage: text,
       });
       reply = `Recorded verbatim into \`${created.taskId}\` (**${created.repo}**, ${created.priority}) in the Backlog — zero truncation. Say **"dispatch next"** to run it immediately.`;
@@ -374,12 +374,12 @@ export function startUiServer({ config, store, backend, port = 7447, host = "127
     turnDelayMs: 2200,
     onProcess: (turn) => handleRegentTurn(turn.text),
     onInterrupt: ({ pausedTurn, interruptItem, triage }) => {
-      appendChat("king", `[Send now] ${interruptItem.text}`);
+      appendChat("monarch", `[Send now] ${interruptItem.text}`);
       appendChat(
         "regent",
         `**Interrupted active turn** (\`${triage.action}\`): ${triage.reason}`
       );
-      if (triage.action === "ASK_KING") {
+      if (triage.action === "ASK_MONARCH") {
         const firstTask = store.list()[0];
         if (firstTask) {
           store.addDecisionCard(firstTask.taskId, {
@@ -502,7 +502,7 @@ export function startUiServer({ config, store, backend, port = 7447, host = "127
 
         const result = chatQueue.enqueue(text);
         if (!result.queued) {
-          appendChat("king", text);
+          appendChat("monarch", text);
         }
         sendJson(res, 200, {
           ok: true,
@@ -554,7 +554,7 @@ export function startUiServer({ config, store, backend, port = 7447, host = "127
         const task = store.createTask({
           repo: body.repo,
           priority: body.priority || "P1",
-          triageReason: "Added to Backlog by King; awaiting Backlog Triage Spy ranking.",
+          triageReason: "Added to Backlog by Monarch; awaiting Backlog Triage Spy ranking.",
           userMessage: body.userMessage,
           researchSummary: body.researchSummary || "Queued via Regent Control Plane UI.",
           acceptanceCriteria: body.acceptanceCriteria || [],

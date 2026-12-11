@@ -12,7 +12,7 @@ function makeTempDir() {
   return fs.mkdtempSync(path.join(os.tmpdir(), "regent-test-"));
 }
 
-test("EnvelopeStore preserves verbatim King messages and immutable Decision Cards", () => {
+test("EnvelopeStore preserves verbatim Monarch messages and immutable Decision Cards", () => {
   const dir = makeTempDir();
   const store = new EnvelopeStore(dir);
 
@@ -50,15 +50,15 @@ test("EnvelopeStore preserves verbatim King messages and immutable Decision Card
   assert.equal(updated.state, "WORKING");
 
   const prompt = buildLosslessMinisterPrompt(updated);
-  assert.ok(prompt.includes(exactInstruction), "Verbatim King instruction must be in prompt");
+  assert.ok(prompt.includes(exactInstruction), "Verbatim Monarch instruction must be in prompt");
   assert.ok(prompt.includes("Yes (AES-256-GCM)"), "Chosen decision must be in prompt");
   assert.ok(
     prompt.includes("Key comes from host Varlock in prod, mock in sandbox."),
     "Verbatim user note must be in prompt"
   );
   assert.ok(
-    prompt.indexOf("VERBATIM KING INSTRUCTIONS") < prompt.indexOf("REGENT SUPPLEMENTAL CONTEXT"),
-    "Verbatim King instructions must always precede Regent supplemental context"
+    prompt.indexOf("VERBATIM MONARCH INSTRUCTIONS") < prompt.indexOf("REGENT SUPPLEMENTAL CONTEXT"),
+    "Verbatim Monarch instructions must always precede Regent supplemental context"
   );
 });
 

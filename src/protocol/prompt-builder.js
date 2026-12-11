@@ -1,7 +1,7 @@
 /**
  * Lossless Minister Prompt Builder.
  *
- * Structurally guarantees that EVERY verbatim King message and EVERY answered
+ * Structurally guarantees that EVERY verbatim Monarch message and EVERY answered
  * Decision Card is delivered unedited to the Minister before any Regent research
  * or supplemental notes.
  */
@@ -11,7 +11,7 @@ export function buildLosslessMinisterPrompt(envelope) {
   sections.push(
     `# Task Envelope: ${envelope.taskId} (repo: ${envelope.repo}, branch: ${envelope.branch})`,
     "",
-    "## 1. VERBATIM KING INSTRUCTIONS (UNEDITED — HIGHEST PRIORITY)",
+    "## 1. VERBATIM MONARCH INSTRUCTIONS (UNEDITED — HIGHEST PRIORITY)",
     "Follow every detail below literally. Do not drop constraints or edge cases.",
     ""
   );
@@ -22,7 +22,7 @@ export function buildLosslessMinisterPrompt(envelope) {
 
   const answered = (envelope.decisionsLog || []).filter((d) => d.status === "ANSWERED");
   if (answered.length > 0) {
-    sections.push("## 2. RECORDED KING DECISIONS (VERBATIM)", "");
+    sections.push("## 2. RECORDED MONARCH DECISIONS (VERBATIM)", "");
     for (const dec of answered) {
       sections.push(`- Decision ${dec.decisionId}: ${dec.question}`);
       sections.push(`  Chosen: ${dec.chosenOption}`);

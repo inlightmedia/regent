@@ -26,7 +26,7 @@ function readProcessRssMb(pid) {
  *
  * Replaces simulated PIDs/RAM with real child processes, real states
  * (QUEUED -> STARTED -> WAITING -> EXITED), live log capture, real stdin
- * delivery when the King answers a Decision Card, and real process-group reaping.
+ * delivery when the Monarch answers a Decision Card, and real process-group reaping.
  */
 export class MinisterRunner {
   constructor({ config, store, backend, onEvent = () => {} }) {

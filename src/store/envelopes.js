@@ -8,7 +8,7 @@ import path from "node:path";
  * Enforces the Golden Rule:
  *   - `userVerbatim` and `decisionsLog` are strictly append-only.
  *   - Regent can attach research/acceptance criteria in `pmContext`, but can NEVER
- *     overwrite, truncate, or delete the King's original words or decisions.
+ *     overwrite, truncate, or delete the Monarch's original words or decisions.
  *   - Minister reports are stored verbatim alongside any summary.
  */
 export class EnvelopeStore {
@@ -81,7 +81,7 @@ export class EnvelopeStore {
       triageReason,
       createdAt: now,
       updatedAt: now,
-      // Append-only verbatim messages from the King (never modified)
+      // Append-only verbatim messages from the Monarch (never modified)
       userVerbatim: [
         {
           id: `msg-${crypto.randomBytes(3).toString("hex")}`,

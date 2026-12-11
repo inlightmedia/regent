@@ -32,7 +32,7 @@ function parseArgs(argv) {
 }
 
 function usage() {
-  console.log(`Regent — King -> Regent -> Short-Lived Ministers CLI
+  console.log(`Regent — Monarch -> Regent -> Short-Lived Ministers CLI
 
 Usage:
   regent task create --repo <name> --message "<verbatim>" [--research "..."]

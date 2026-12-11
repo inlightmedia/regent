@@ -1,4 +1,4 @@
-# Regent Architecture: King → Regent → Intel Spies → Short-Lived Ministers
+# Regent Architecture: Monarch → Regent → Intel Spies → Short-Lived Ministers
 
 **Regent** (`regent`) is a zero-telemetry, ToS-safe orchestration control plane that plugs into `agent-sandbox` (`devvm` + `nono` + host-only `varlock` + `mcp-gateway`) or `gondolin`.
 
@@ -6,11 +6,11 @@
 
 ## 1. The Core Separation of Concerns
 
-**Spies gather intelligence (cheap, fast, read-only). Regent makes all strategic decisions and advises the King.**
+**Spies gather intelligence (cheap, fast, read-only). Regent makes all strategic decisions and advises the Monarch.**
 
 ```text
 ┌────────────────────────────────────────────────────────────────────────────┐
-│  YOU ("The King") — Chat-First Control Plane UI                            │
+│  YOU ("The Monarch") — Chat-First Control Plane UI                            │
 │   • CENTER (Primary): Chat with Regent — tells you what needs your         │
 │     attention MOST right now and what it recommends                        │
 │   • LEFT RAIL: Regent-Prioritized Backlog + Active Minister Sessions       │
@@ -59,22 +59,22 @@ All Spies run on fast/cheap models (`Haiku`, `Flash-Lite`, `mini`) and **never s
 | **Monitor Spy** | Transcript activity delta or stall watchdog timer | Watches Minister progress, asks **non-interrupting side-note questions**, detects stuck/looping sessions, briefs Regent | Never kills sessions or interrupts active turns |
 | **Decision Context Spy** | New/answered Decision Card or Minister milestone event | Gathers codebase/session context for pending cards and flags outdated/superseded cards to Regent | Never modifies or deletes Decision Cards directly (Regent decides) |
 | **Backlog Scout Spy** | New Backlog task or Minister completion event | Researches affected repos, blockers, and dependencies on queued tasks, handing briefs to Regent | Never assigns final priorities or dispatches Ministers (Regent decides) |
-| **Git & PR Spy** | Branch push, `main` update, CI check completion, or PR event | Watches all open PRs for **merge conflicts** and CI failures; reports conflicts up to Regent so a Minister resolves them (escalating to the King only if a product/architecture call is needed) | Never force-pushes or merges PRs |
+| **Git & PR Spy** | Branch push, `main` update, CI check completion, or PR event | Watches all open PRs for **merge conflicts** and CI failures; reports conflicts up to Regent so a Minister resolves them (escalating to the Monarch only if a product/architecture call is needed) | Never force-pushes or merges PRs |
 
 ---
 
 ## 2.5 The Inquisitor (Unbiased PR Review & Two-Stage Merge Gate)
 
-Before code ever reaches the King for merge, it passes through **The Inquisitor**—an independent review agent with strict anti-bias isolation:
+Before code ever reaches the Monarch for merge, it passes through **The Inquisitor**—an independent review agent with strict anti-bias isolation:
 
-- **Zero-Bias Fresh Context:** The Inquisitor receives **zero** Regent chat history, **zero** author-Minister rationalizations, and **zero** Spy commentary. It sees only the codebase, the diff, and the immutable King requirements—and builds its own deep understanding of the application before reviewing.
+- **Zero-Bias Fresh Context:** The Inquisitor receives **zero** Regent chat history, **zero** author-Minister rationalizations, and **zero** Spy commentary. It sees only the codebase, the diff, and the immutable Monarch requirements—and builds its own deep understanding of the application before reviewing.
 - **Three Review Pillars:**
   1. **Performance** (hot paths, query efficiency, memory/RAM pressure, algorithmic bottlenecks)
   2. **Code Cleanliness** (clarity, modularity, edge cases, idiomatic fit with the codebase)
   3. **Security** (auth/authz, injection, secret exposure, sandbox/boundary safety)
 - **Two-Stage Gate (All Fixing Happens Silently on the Internal Plane):**
-  1. **Pre-PR Review:** Runs before opening the PR (via host `mcp-gateway`). Any feedback goes straight back to the author Minister to fix—no noise to the King.
-  2. **Final Pre-Merge Review:** Runs after all feedback is addressed, conflicts are resolved, and CI is green. Once clean with zero remaining feedback, Regent bubbles a **Ready-to-Merge** notice with the **clickable PR link** up to the King so **you** review and merge it yourself.
+  1. **Pre-PR Review:** Runs before opening the PR (via host `mcp-gateway`). Any feedback goes straight back to the author Minister to fix—no noise to the Monarch.
+  2. **Final Pre-Merge Review:** Runs after all feedback is addressed, conflicts are resolved, and CI is green. Once clean with zero remaining feedback, Regent bubbles a **Ready-to-Merge** notice with the **clickable PR link** up to the Monarch so **you** review and merge it yourself.
 
 ---
 
@@ -86,20 +86,20 @@ Before code ever reaches the King for merge, it passes through **The Inquisitor*
   1. **Prioritize new (`PRIORITIZE_NEW`)** — Pause current work, handle the new urgent task first, then resume.
   2. **Finish current first (`FINISH_CURRENT_FIRST`)** — Complete the in-flight turn, then immediately process the new message next.
   3. **Re-plan current (`MODIFY_CURRENT_WITH_NEW_INFO`)** — Fold the new verbatim information into the current task and re-plan before proceeding.
-  4. **Ask (`ASK_KING`)** — If priority or relationship to the current task is ambiguous, Regent surfaces a 3-option Decision Card so you choose.
+  4. **Ask (`ASK_MONARCH`)** — If priority or relationship to the current task is ambiguous, Regent surfaces a 3-option Decision Card so you choose.
 
-A huge amount of coordination happens continuously between **Regent ↔ Spies ↔ Ministers**. The King must **never** be blasted with that operational noise.
+A huge amount of coordination happens continuously between **Regent ↔ Spies ↔ Ministers**. The Monarch must **never** be blasted with that operational noise.
 
 ### Internal Plane (Silent by Default)
 - Spy sweeps, non-interrupting side-note Q&A with Ministers, stuck-agent nudges.
 - Routine Minister dispatching, completion verification, and process reaping.
 - Ambiguities Regent can resolve itself using codebase context + your existing verbatim instructions.
 - Retiring stale/superseded Decision Cards.
-- *(All logged silently on disk and inspectable on demand in the `Spies` / `PTY` tabs—never pushed into the King's chat.)*
+- *(All logged silently on disk and inspectable on demand in the `Spies` / `PTY` tabs—never pushed into the Monarch's chat.)*
 
-### Executive Plane (High-Signal Only — Surfaces to the King)
+### Executive Plane (High-Signal Only — Surfaces to the Monarch)
 Regent filters out all noise and bubbles up **only** what actually moves the project forward:
-1. **True King-level decisions** (product, architecture, security, or priority tradeoffs Regent cannot decide unilaterally), ordered by highest impact first with Regent's clear recommendation.
+1. **True Monarch-level decisions** (product, architecture, security, or priority tradeoffs Regent cannot decide unilaterally), ordered by highest impact first with Regent's clear recommendation.
 2. **Project-moving inflection points** (a P0 blocker requiring your direction, a major milestone ready for your review, or the single highest-impact next priority to unlock).
 
 ---

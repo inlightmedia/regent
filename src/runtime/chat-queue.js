@@ -4,14 +4,14 @@ import crypto from "node:crypto";
  * Regent Chat Queue & Interrupt Triage Controller.
  *
  * Default behavior when Regent is busy:
- *   - New messages from the King are QUEUED (non-interrupting) and processed in FIFO order.
+ *   - New messages from the Monarch are QUEUED (non-interrupting) and processed in FIFO order.
  *
  * Emergency / Priority Override ("Send now"):
  *   - Pauses Regent's active turn and triages the interrupting message into one of 4 outcomes:
  *       1. PRIORITIZE_NEW                — pause current work, handle new urgent work first, then resume
  *       2. FINISH_CURRENT_FIRST          — finish current turn, then run the new work immediately after
  *       3. MODIFY_CURRENT_WITH_NEW_INFO  — fold new info into current task & re-plan before continuing
- *       4. ASK_KING                      — ambiguous; ask the King to pick (1), (2), or (3)
+ *       4. ASK_MONARCH                      — ambiguous; ask the Monarch to pick (1), (2), or (3)
  */
 export function triageInterrupt(currentText, interruptText) {
   const cur = (currentText || "").toLowerCase();
@@ -74,10 +74,10 @@ export function triageInterrupt(currentText, interruptText) {
     .filter((w) => w.length >= 5 && next.includes(w));
 
   return {
-    action: "ASK_KING",
+    action: "ASK_MONARCH",
     reason: sharedTokens.length
       ? `Overlaps with current work (${sharedTokens[0]}), but priority vs. re-plan intent is ambiguous.`
-      : "Priority relative to the active turn is unclear — asking the King before disrupting work.",
+      : "Priority relative to the active turn is unclear — asking the Monarch before disrupting work.",
     options: [
       "Prioritize new work first (pause current)",
       "Finish current work first, then do this",
@@ -182,7 +182,7 @@ export class RegentChatQueue {
       };
       this._startTurn(merged);
     } else {
-      // ASK_KING — keep current turn paused until the King picks one of the 3 options
+      // ASK_MONARCH — keep current turn paused until the Monarch picks one of the 3 options
       this.currentTurn = pausedTurn;
     }
 

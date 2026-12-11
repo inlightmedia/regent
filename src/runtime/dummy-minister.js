@@ -7,7 +7,7 @@
  *   1. Reads REGENT_PROMPT_FILE verbatim (preserving multiline text & special chars).
  *   2. Emits a SHA-256 hash + verbatim echo marker so tests can verify 0 bytes lost.
  *   3. Emits a structured `[regent:decision]` request and pauses in WAITING state.
- *   4. Reads the King's verbatim Decision Card answer from stdin, echoes it verbatim,
+ *   4. Reads the Monarch's verbatim Decision Card answer from stdin, echoes it verbatim,
  *      and exits cleanly with code 0.
  */
 
@@ -32,13 +32,13 @@ console.log(
   })}`
 );
 
-// Emit a Decision Card request and wait on stdin for the King's answer
+// Emit a Decision Card request and wait on stdin for the Monarch's answer
 console.log(
   `[regent:decision] ${JSON.stringify({
     question: "Approve dummy-minister test action?",
     options: ["Approve and finish", "Abort"],
     context: `Received verbatim prompt (${Buffer.byteLength(promptText, "utf8")} bytes, sha256=${promptSha256.slice(0, 12)}).`,
-    ministerRawReport: `Prompt verified verbatim. Awaiting King decision on stdin.`,
+    ministerRawReport: `Prompt verified verbatim. Awaiting Monarch decision on stdin.`,
   })}`
 );
 

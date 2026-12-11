@@ -1,6 +1,6 @@
 # Regent (`regent`)
 
-A lightweight, zero-telemetry **King → Regent → Short-Lived Ministers** control plane for orchestrating AI coding agents (`claude`, `codex`, `antigravity`) with:
+A lightweight, zero-telemetry **Monarch → Regent → Short-Lived Ministers** control plane for orchestrating AI coding agents (`claude`, `codex`, `antigravity`) with:
 
 - **Lossless Verbatim Task Envelopes (The Golden Rule):** Your exact, unedited messages and Decision Card clicks are stored in an append-only immutable envelope and injected verbatim into every Minister session—structurally preventing the "telephone game" where manager agents truncate or distort requirements.
 - **Decision Cards:** Turns blockers into crisp Yes/No or multiple-choice decisions with both concise framing *and* the Minister's unedited verbatim report attached underneath.
@@ -27,7 +27,7 @@ Requires Node.js `>= 20`.
 # 3. Spawn a short-lived Minister inside agent-sandbox (devvm + nono Landlock)
 ./bin/regent spawn --task <task-id> --agent claude --dry-run
 
-# 4. Push a Decision Card for the King (Yes/No or multiple-choice)
+# 4. Push a Decision Card for the Monarch (Yes/No or multiple-choice)
 ./bin/regent decide \
   --task <task-id> \
   --question "Should dead_letter payloads be encrypted at rest?" \
