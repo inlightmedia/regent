@@ -142,3 +142,9 @@ Instead of burning LLM tokens to watch a clock, **The Steward** runs a **100% de
 - Tracks `{ sessionId, providerProfile, lastActivityAt, contextTokens, alreadyCompacted }`.
 - When an idle session has `contextTokens >= 20,000` and reaches **85% of its cache TTL** (e.g., 51 min on Claude `1h`, 25.5 min on OpenAI `30m`, 4.25 min on `5m`), it triggers **pre-expiry compaction** while the cache is still warm (~0.1× read cost)—so when the Monarch returns later, the session resumes cheaply at a fraction of the token size instead of paying a cold cache-write penalty.
 - Never double-compacts an already-compacted idle session, and skips small sessions below the token threshold.
+
+### C. Ephemeral "While You Were Asleep" Scratchpad (`src/store/scratchpad.js`)
+Routine events never wake up Regent's expensive reasoning model:
+- **Direct Scout → Minister Handoffs:** If the Git & PR Scout detects a routine merge conflict or CI failure, it notifies the responsible Minister directly and appends a 1-line note to Regent's ephemeral scratchpad (`.regent/regent-scratchpad.jsonl`).
+- **Batch Absorption & Drain:** The next time Regent wakes up (e.g., when the Monarch messages Regent), it calls `drain()` to absorb all pending notes in one pass, immediately clears the file, and filters out routine noise before briefing the Monarch.
+- **Additional Uses:** The Steward (pre-expiry compactions, minor downgrade hints), The Inquisitor (Stage 1 Pre-PR fix loops), Monitor/Backlog/Decision Scouts (reaped sessions, P2/P3 triage), and Subagents → Minister (batching minor chunk notes).
