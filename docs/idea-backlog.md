@@ -41,3 +41,16 @@ A running list of high-value patterns and features gathered from open-source age
 ## 6. Future Courier Security Enhancements *(In `agent-sandbox`)*
 - **Ingress Prompt-Injection Scanning:** Scan incoming PR comments, issue bodies, and external API payloads before they enter a Minister's context.
 - **Egress High-Risk Data Scanning:** Inspect outbound commands and payloads for PII/secret exfiltration before anything leaves the sandbox.
+
+---
+
+## 7. External Work-Context Feeds (Read-Only Shuttles via Manifesto & The Courier)
+- **Jira + `JIRA.md` Company Playbook:**
+  - Read-only Manifesto Shuttle + HMAC-verified Jira webhooks watching tickets assigned to you and status transitions.
+  - Plain-text `JIRA.md` playbook defining your company's exact workflow rules (what each Jira status means, when a ticket should enter the Regent Backlog, and what requires Monarch sign-off).
+- **Slack + PagerDuty / On-Call Awareness:**
+  - Scoped read-only ingestion of `@mentions`, DMs, threads you participated in (to detect implied action items or forgotten follow-ups), and `#emergency` / incident channels.
+  - **On-Call Schedule Integration (PagerDuty / Opsgenie):** Regent knows when you're on call that week, watches emergency channels proactively, and asks *"An incident landed in `#prod-incidents` while you're on call—want me to spin up a read-only investigation Minister?"*
+  - Any outbound Slack/Jira write stays strictly `CONFIRM`-tier in Manifesto (never posts to company channels unapproved).
+- **Calendar Awareness (Read-Only):**
+  - Tracks upcoming meetings for the day/week to remind you ahead of time, prep concise context briefs (e.g., before standup or a PR review), and buffer non-urgent updates into the Ephemeral Scratchpad while you're in meetings.
