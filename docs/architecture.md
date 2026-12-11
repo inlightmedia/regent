@@ -9,7 +9,7 @@
 - **Short-Lived Ministers** — Isolated task workers (`claude`, `codex`, `antigravity`), reaped immediately on completion
 - **The Inquisitor** — Independent, unbiased 2-stage PR reviewer (Performance, Cleanliness, Security)
 - **The Steward** — Token Treasury & efficiency analytics
-- **The Sentry** *(in `agent-sandbox`)* — Gatekeeper posted at the sandbox doorway (Shuttle Builder, Structural Floor, Multi-Label Decisions classifier, & Remote Org > Local Policy enforcement)
+- **The Courier** *(in `agent-sandbox`)* — Carries stripped-down, approved goods across the sandbox boundary (Shuttle Builder, Structural Floor, Multi-Label Decisions classifier, & Remote Org > Local Policy enforcement)
 
 ---
 
