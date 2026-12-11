@@ -2,6 +2,15 @@
 
 **Regent** (`regent`) is a zero-telemetry, ToS-safe orchestration control plane that plugs into `agent-sandbox` (`devvm` + `nono` + host-only `varlock` + `mcp-gateway`) or `gondolin`.
 
+**The Full Court:**
+- **Monarch** — You (single point of leadership; approves high-signal decisions and final PR merges)
+- **Regent** — Prime Minister (filters noise, prioritizes backlog & decisions, delegates to Ministers)
+- **Event-Driven Spies** — Fast/cheap intel gatherers (`Monitor`, `Decision Context`, `Backlog Scout`, `Git & PR`)
+- **Short-Lived Ministers** — Isolated task workers (`claude`, `codex`, `antigravity`), reaped immediately on completion
+- **The Inquisitor** — Independent, unbiased 2-stage PR reviewer (Performance, Cleanliness, Security)
+- **The Steward** — Token Treasury & efficiency analytics
+- **The Sentry** *(in `agent-sandbox`)* — Gatekeeper posted at the sandbox doorway (Shuttle Builder, Structural Floor, Multi-Label Decisions classifier, & Remote Org > Local Policy enforcement)
+
 ---
 
 ## 1. The Core Separation of Concerns
