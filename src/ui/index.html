@@ -541,7 +541,7 @@
         <div class="rail-head">
           <div class="segmented" id="right-tabs">
             <button class="seg-btn active" data-right="decisions">Decisions<span class="count" id="cnt-decisions"></span></button>
-            <button class="seg-btn" data-right="spies">Spies</button>
+            <button class="seg-btn" data-right="scouts">Scouts</button>
             <button class="seg-btn" data-right="finance">Steward</button>
             <button class="seg-btn" data-right="pty">PTY</button>
           </div>
@@ -869,8 +869,8 @@
           return;
         }
 
-        if (rightTab === "spies") {
-          el.innerHTML = state.spies
+        if (rightTab === "scouts") {
+          el.innerHTML = state.scouts
             .map(
               (s) => `
               <div class="item">
@@ -891,7 +891,7 @@
 
           el.querySelectorAll("button[data-sweep]").forEach((btn) => {
             btn.addEventListener("click", async () => {
-              await fetch(`/api/spies/${btn.dataset.sweep}/sweep`, { method: "POST" });
+              await fetch(`/api/scouts/${btn.dataset.sweep}/sweep`, { method: "POST" });
               await fetchState();
             });
           });
@@ -905,7 +905,7 @@
             { label: "Ministers", val: f.byRoleGroup.ministers || 0, cls: "indigo" },
             { label: "Inquisitor", val: f.byRoleGroup.reviewer || 0, cls: "amber" },
             { label: "Regent", val: f.byRoleGroup.regent || 0, cls: "" },
-            { label: "Spies", val: f.byRoleGroup.spies || 0, cls: "green" },
+            { label: "Scouts", val: f.byRoleGroup.scouts || 0, cls: "green" },
           ];
 
           let html = `

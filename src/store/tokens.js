@@ -18,7 +18,7 @@ export class TokenLedger {
     const entry = {
       timestamp: new Date().toISOString(),
       role: event.role || "minister",
-      roleGroup: event.roleGroup || "ministers", // regent | spies | ministers | reviewer
+      roleGroup: event.roleGroup || "ministers", // regent | scouts | ministers | reviewer
       taskId: event.taskId || null,
       repo: event.repo || null,
       provider: event.provider || "antigravity",
@@ -53,7 +53,7 @@ export class TokenLedger {
     const byRoleGroup = {
       ministers: 0,
       regent: 0,
-      spies: 0,
+      scouts: 0,
       reviewer: 0,
     };
     const byTier = { heavy: 0, mid: 0, fast: 0 };
@@ -69,13 +69,13 @@ export class TokenLedger {
       byRoleGroup[e.roleGroup] = (byRoleGroup[e.roleGroup] || 0) + total;
       byTier[e.tier] = (byTier[e.tier] || 0) + total;
 
-      // 1. Over-provisioned waste: heavy model on a spy or simple research task
-      if (e.tier === "heavy" && (e.roleGroup === "spies" || e.taskComplexity === "simple")) {
+      // 1. Over-provisioned waste: heavy model on a scout or simple research task
+      if (e.tier === "heavy" && (e.roleGroup === "scouts" || e.taskComplexity === "simple")) {
         recommendations.push({
           kind: "downgrade",
           severity: "high",
           title: `Downgrade ${e.repo || e.role} from ${e.model}`,
-          detail: `Used heavy tier (${total.toLocaleString()} tok) on a ${e.taskComplexity === "simple" ? "simple" : "spy"} task. Switching to fast tier saves ~70% token weight.`,
+          detail: `Used heavy tier (${total.toLocaleString()} tok) on a ${e.taskComplexity === "simple" ? "simple" : "scout"} task. Switching to fast tier saves ~70% token weight.`,
         });
       }
 

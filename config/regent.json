@@ -7,7 +7,7 @@
   "activeProvider": "antigravity",
   "activeModels": {
     "regent": "gemini-4-neon",
-    "spies": "gemini-4-flash-lite",
+    "scouts": "gemini-4-flash-lite",
     "ministerDefault": "gemini-4-flash"
   },
   "providers": {

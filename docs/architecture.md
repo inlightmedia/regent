@@ -1,11 +1,11 @@
-# Regent Architecture: Monarch → Regent → Intel Spies → Short-Lived Ministers
+# Regent Architecture: Monarch → Regent → Intel Scouts → Short-Lived Ministers
 
 **Regent** (`regent`) is a zero-telemetry, ToS-safe orchestration control plane that plugs into `agent-sandbox` (`devvm` + `nono` + host-only `varlock` + `mcp-gateway`) or `gondolin`.
 
 **The Full Court:**
 - **Monarch** — You (single point of leadership; approves high-signal decisions and final PR merges)
 - **Regent** — Prime Minister (filters noise, prioritizes backlog & decisions, delegates to Ministers)
-- **Event-Driven Spies** — Fast/cheap intel gatherers (`Monitor`, `Decision Context`, `Backlog Scout`, `Git & PR`)
+- **Event-Driven Scouts** — Fast/cheap intel gatherers (`Monitor`, `Decision Context`, `Backlog Scout`, `Git & PR`)
 - **Short-Lived Ministers** — Isolated task workers (`claude`, `codex`, `antigravity`), reaped immediately on completion
 - **The Inquisitor** — Independent, unbiased 2-stage PR reviewer (Performance, Cleanliness, Security)
 - **The Steward** — Token Treasury & efficiency analytics
@@ -15,7 +15,7 @@
 
 ## 1. The Core Separation of Concerns
 
-**Spies gather intelligence (cheap, fast, read-only). Regent makes all strategic decisions and advises the Monarch.**
+**Scouts gather intelligence (cheap, fast, read-only). Regent makes all strategic decisions and advises the Monarch.**
 
 ```text
 ┌────────────────────────────────────────────────────────────────────────────┐
@@ -23,7 +23,7 @@
 │   • CENTER (Primary): Chat with Regent — tells you what needs your         │
 │     attention MOST right now and what it recommends                        │
 │   • LEFT RAIL: Regent-Prioritized Backlog + Active Minister Sessions       │
-│   • RIGHT RAIL: Regent-Curated Decision Queue + Intel Spies + PTY / MCP    │
+│   • RIGHT RAIL: Regent-Curated Decision Queue + Intel Scouts + PTY / MCP    │
 └────────────────────────────────────┬───────────────────────────────────────┘
                                      │
                     Immutable Verbatim Task Envelopes
@@ -31,16 +31,16 @@
                                      │
 ┌────────────────────────────────────▼───────────────────────────────────────┐
 │  REGENT (Single Strategic Brain — Large Reasoning Model)                   │
-│   • Consumes structured Intelligence Briefs from all Spies + Ministers     │
+│   • Consumes structured Intelligence Briefs from all Scouts + Ministers     │
 │   • Decides how to modify, supersede, and prioritize Decision Cards        │
-│   • Decides Backlog priorities (P0–P3) based on Spy research               │
+│   • Decides Backlog priorities (P0–P3) based on Scout research               │
 │   • Proactively briefs you on what needs your attention most + recommends  │
 │   • Dispatches top-priority work & reaps finished Ministers                │
 └───────┬────────────────────────────┬────────────────────────────┬──────────┘
         │ (Intel Briefs UP)          │ (Intel Briefs UP)          │ (Intel Briefs UP)
         ▼                            ▼                            ▼
 ┌───────────────────┐    ┌────────────────────────┐    ┌─────────────────────┐
-│ MONITOR SPY       │    │ DECISION CONTEXT SPY   │    │ BACKLOG SCOUT SPY   │
+│ MONITOR SCOUT       │    │ DECISION CONTEXT SCOUT   │    │ BACKLOG SCOUT   │
 │ (Haiku / Flash)   │    │ (Haiku / Flash)        │    │ (Haiku / Flash)     │
 │ • Polls Ministers │    │ • Gathers fresh context│    │ • Researches queued │
 │ • Detects stuck/  │    │   for all Decision     │    │   Backlog tasks,    │
@@ -59,16 +59,16 @@
 
 ---
 
-## 2. Event-Driven Intel Spies (Zero Token-Wasting Polling)
+## 2. Event-Driven Intel Scouts (Zero Token-Wasting Polling)
 
-All Spies run on fast/cheap models (`Haiku`, `Flash-Lite`, `mini`) and **never spin in tight polling loops**. They wake **only on concrete system events** (transcript delta, stall watchdog, git/PR event, backlog change, decision update) and hand structured Intelligence Briefs up to Regent:
+All Scouts run on fast/cheap models (`Haiku`, `Flash-Lite`, `mini`) and **never spin in tight polling loops**. They wake **only on concrete system events** (transcript delta, stall watchdog, git/PR event, backlog change, decision update) and hand structured Intelligence Briefs up to Regent:
 
-| Spy | Trigger Events (Event-Driven) | What It Does (Legwork Only) | What It Never Does |
+| Scout | Trigger Events (Event-Driven) | What It Does (Legwork Only) | What It Never Does |
 | :--- | :--- | :--- | :--- |
-| **Monitor Spy** | Transcript activity delta or stall watchdog timer | Watches Minister progress, asks **non-interrupting side-note questions**, detects stuck/looping sessions, briefs Regent | Never kills sessions or interrupts active turns |
-| **Decision Context Spy** | New/answered Decision Card or Minister milestone event | Gathers codebase/session context for pending cards and flags outdated/superseded cards to Regent | Never modifies or deletes Decision Cards directly (Regent decides) |
-| **Backlog Scout Spy** | New Backlog task or Minister completion event | Researches affected repos, blockers, and dependencies on queued tasks, handing briefs to Regent | Never assigns final priorities or dispatches Ministers (Regent decides) |
-| **Git & PR Spy** | Branch push, `main` update, CI check completion, or PR event | Watches all open PRs for **merge conflicts** and CI failures; reports conflicts up to Regent so a Minister resolves them (escalating to the Monarch only if a product/architecture call is needed) | Never force-pushes or merges PRs |
+| **Monitor Scout** | Transcript activity delta or stall watchdog timer | Watches Minister progress, asks **non-interrupting side-note questions**, detects stuck/looping sessions, briefs Regent | Never kills sessions or interrupts active turns |
+| **Decision Context Scout** | New/answered Decision Card or Minister milestone event | Gathers codebase/session context for pending cards and flags outdated/superseded cards to Regent | Never modifies or deletes Decision Cards directly (Regent decides) |
+| **Backlog Scout** | New Backlog task or Minister completion event | Researches affected repos, blockers, and dependencies on queued tasks, handing briefs to Regent | Never assigns final priorities or dispatches Ministers (Regent decides) |
+| **Git & PR Scout** | Branch push, `main` update, CI check completion, or PR event | Watches all open PRs for **merge conflicts** and CI failures; reports conflicts up to Regent so a Minister resolves them (escalating to the Monarch only if a product/architecture call is needed) | Never force-pushes or merges PRs |
 
 ---
 
@@ -76,7 +76,7 @@ All Spies run on fast/cheap models (`Haiku`, `Flash-Lite`, `mini`) and **never s
 
 Before code ever reaches the Monarch for merge, it passes through **The Inquisitor**—an independent review agent with strict anti-bias isolation:
 
-- **Zero-Bias Fresh Context:** The Inquisitor receives **zero** Regent chat history, **zero** author-Minister rationalizations, and **zero** Spy commentary. It sees only the codebase, the diff, and the immutable Monarch requirements—and builds its own deep understanding of the application before reviewing.
+- **Zero-Bias Fresh Context:** The Inquisitor receives **zero** Regent chat history, **zero** author-Minister rationalizations, and **zero** Scout commentary. It sees only the codebase, the diff, and the immutable Monarch requirements—and builds its own deep understanding of the application before reviewing.
 - **Three Review Pillars:**
   1. **Performance** (hot paths, query efficiency, memory/RAM pressure, algorithmic bottlenecks)
   2. **Code Cleanliness** (clarity, modularity, edge cases, idiomatic fit with the codebase)
@@ -97,14 +97,14 @@ Before code ever reaches the Monarch for merge, it passes through **The Inquisit
   3. **Re-plan current (`MODIFY_CURRENT_WITH_NEW_INFO`)** — Fold the new verbatim information into the current task and re-plan before proceeding.
   4. **Ask (`ASK_MONARCH`)** — If priority or relationship to the current task is ambiguous, Regent surfaces a 3-option Decision Card so you choose.
 
-A huge amount of coordination happens continuously between **Regent ↔ Spies ↔ Ministers**. The Monarch must **never** be blasted with that operational noise.
+A huge amount of coordination happens continuously between **Regent ↔ Scouts ↔ Ministers**. The Monarch must **never** be blasted with that operational noise.
 
 ### Internal Plane (Silent by Default)
-- Spy sweeps, non-interrupting side-note Q&A with Ministers, stuck-agent nudges.
+- Scout sweeps, non-interrupting side-note Q&A with Ministers, stuck-agent nudges.
 - Routine Minister dispatching, completion verification, and process reaping.
 - Ambiguities Regent can resolve itself using codebase context + your existing verbatim instructions.
 - Retiring stale/superseded Decision Cards.
-- *(All logged silently on disk and inspectable on demand in the `Spies` / `PTY` tabs—never pushed into the Monarch's chat.)*
+- *(All logged silently on disk and inspectable on demand in the `Scouts` / `PTY` tabs—never pushed into the Monarch's chat.)*
 
 ### Executive Plane (High-Signal Only — Surfaces to the Monarch)
 Regent filters out all noise and bubbles up **only** what actually moves the project forward:
@@ -116,5 +116,5 @@ Regent filters out all noise and bubbles up **only** what actually moves the pro
 ## 4. The Golden Rule: Structural Zero-Information-Loss
 
 - Every task carries an append-only **Immutable Task Envelope** (`userVerbatim` + `decisionsLog`).
-- Regent and the Spies can *add* research, priority rankings, and recommendations, but **cannot edit, omit, or truncate** your verbatim instructions or a Minister's raw report.
+- Regent and the Scouts can *add* research, priority rankings, and recommendations, but **cannot edit, omit, or truncate** your verbatim instructions or a Minister's raw report.
 - Every Decision Card displays Regent's framing, recommendation, and Yes/No or multiple-choice buttons at the top, with the **unedited verbatim Minister report** attached underneath.

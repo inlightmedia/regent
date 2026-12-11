@@ -25,12 +25,12 @@ function writeJsonFile(filePath, data) {
   fs.writeFileSync(filePath, `${JSON.stringify(data, null, 2)}\n`, { mode: 0o600 });
 }
 
-function defaultSpies() {
+function defaultScouts() {
   const now = new Date().toISOString();
   return [
     {
       id: "monitor",
-      name: "Monitor Spy",
+      name: "Monitor Scout",
       modelTier: "Haiku / Flash-Lite (intel only)",
       role: "Polls running Ministers via non-interrupting side-notes, detects stuck/looping agents, and sends briefs up to Regent.",
       status: "WATCHING",
@@ -40,7 +40,7 @@ function defaultSpies() {
     },
     {
       id: "decision-curator",
-      name: "Decision Context Spy",
+      name: "Decision Context Scout",
       modelTier: "Haiku / Flash-Lite (intel only)",
       role: "Gathers fresh context for every Decision Card and flags stale ones so Regent can decide how to update, supersede, and prioritize them.",
       status: "WATCHING",
@@ -50,7 +50,7 @@ function defaultSpies() {
     },
     {
       id: "backlog-triage",
-      name: "Backlog Scout Spy",
+      name: "Backlog Scout",
       modelTier: "Haiku / Flash-Lite (intel only)",
       role: "Does the cheap codebase/dependency research on every Backlog task and hands briefs to Regent to decide final P0–P3 priorities.",
       status: "READY",
@@ -63,10 +63,10 @@ function defaultSpies() {
 
 function seedDemoDataIfEmpty(store, stateDir) {
   const chatPath = path.join(stateDir, "chat.json");
-  const spiesPath = path.join(stateDir, "spies.json");
+  const scoutsPath = path.join(stateDir, "scouts.json");
 
-  if (!fs.existsSync(spiesPath)) {
-    writeJsonFile(spiesPath, defaultSpies());
+  if (!fs.existsSync(scoutsPath)) {
+    writeJsonFile(scoutsPath, defaultScouts());
   }
 
   if (store.list().length === 0) {
@@ -78,7 +78,7 @@ function seedDemoDataIfEmpty(store, stateDir) {
       userMessage:
         "Add exponential backoff (max 5 retries, jittered) to Stripe webhook delivery and log permanently failed payloads to a dead_letter table. Never expose raw STRIPE_SECRET_KEY in tests.",
       researchSummary:
-        "Monitor Spy verified src/webhooks/dispatcher.ts & prisma/schema.prisma via non-interrupting side-note. Confirmed .env.schema uses APP_ENV=sandbox mock key.",
+        "Monitor Scout verified src/webhooks/dispatcher.ts & prisma/schema.prisma via non-interrupting side-note. Confirmed .env.schema uses APP_ENV=sandbox mock key.",
       acceptanceCriteria: [
         "Unit tests pass inside nono Landlock sandbox",
         "Host varlock_secret_scan passes with 0 findings",
@@ -101,7 +101,7 @@ function seedDemoDataIfEmpty(store, stateDir) {
     store.supersedeDecision(
       t1.taskId,
       oldDec.decisionId,
-      "Decision Curator Spy: Minister adopted 1000ms default from existing config/webhooks.ts; no longer blocks progress."
+      "Decision Curator Scout: Minister adopted 1000ms default from existing config/webhooks.ts; no longer blocks progress."
     );
     store.addDecisionCard(t1.taskId, {
       question: "Encrypt dead_letter webhook payloads at rest?",
@@ -131,11 +131,11 @@ function seedDemoDataIfEmpty(store, stateDir) {
       startedAt: new Date(Date.now() - 2 * 60_000).toISOString(),
     });
 
-    // 3. Prioritized Backlog items (QUEUED — triaged by Backlog Triage Spy)
+    // 3. Prioritized Backlog items (QUEUED — triaged by Backlog Triage Scout)
     store.createTask({
       repo: "auth-service",
       priority: "P0",
-      triageReason: "Backlog Triage Spy (Sonnet/Neon): Unblocks checkout release; zero open dependencies.",
+      triageReason: "Backlog Triage Scout (Sonnet/Neon): Unblocks checkout release; zero open dependencies.",
       userMessage:
         "Rotate JWT signing key support to dual-key verification (kid header) so zero-downtime key rotation works in staging and prod.",
       researchSummary: "Triaged to top of backlog — ready to dispatch as soon as you approve or a Minister slot opens.",
@@ -143,7 +143,7 @@ function seedDemoDataIfEmpty(store, stateDir) {
     store.createTask({
       repo: "docs-site",
       priority: "P2",
-      triageReason: "Backlog Triage Spy (Sonnet/Neon): Low urgency; can wait behind P0/P1 engineering work.",
+      triageReason: "Backlog Triage Scout (Sonnet/Neon): Low urgency; can wait behind P0/P1 engineering work.",
       userMessage: "Add troubleshooting section for Lima Landlock kernel checks and host MCP gateway auth.",
     });
 
@@ -219,7 +219,7 @@ function sortByPriority(tasks) {
 export function startUiServer({ config, store, backend, port = 7447, host = "127.0.0.1", demo = false }) {
   const stateDir = config.stateDirResolved;
   const chatPath = path.join(stateDir, "chat.json");
-  const spiesPath = path.join(stateDir, "spies.json");
+  const scoutsPath = path.join(stateDir, "scouts.json");
   const providerPath = path.join(stateDir, "provider.json");
   const ledger = new TokenLedger(stateDir);
   const runner = new MinisterRunner({
@@ -255,10 +255,10 @@ export function startUiServer({ config, store, backend, port = 7447, host = "127
         cachedTokens: 9800,
       });
       ledger.record({
-        role: "spy:monitor",
-        roleGroup: "spies",
+        role: "scout:monitor",
+        roleGroup: "scouts",
         provider: config.activeProvider,
-        model: config.activeModels?.spies || "gemini-4-flash-lite",
+        model: config.activeModels?.scouts || "gemini-4-flash-lite",
         tier: "fast",
         inputTokens: 6400,
         outputTokens: 620,
@@ -303,14 +303,14 @@ export function startUiServer({ config, store, backend, port = 7447, host = "127
       });
     }
   }
-  if (!fs.existsSync(spiesPath)) writeJsonFile(spiesPath, defaultSpies());
+  if (!fs.existsSync(scoutsPath)) writeJsonFile(scoutsPath, defaultScouts());
   if (!fs.existsSync(chatPath)) writeJsonFile(chatPath, []);
   if (!fs.existsSync(providerPath)) {
     writeJsonFile(providerPath, {
       activeProvider: config.activeProvider || "antigravity",
       activeModels: config.activeModels || {
         regent: "gemini-4-neon",
-        spies: "gemini-4-flash-lite",
+        scouts: "gemini-4-flash-lite",
         ministerDefault: "gemini-4-flash",
       },
     });
@@ -438,7 +438,7 @@ export function startUiServer({ config, store, backend, port = 7447, host = "127
           activeProvider: providerKey,
           activeModels: {
             regent: body.regentModel || pModels.mid,
-            spies: pModels.fast,
+            scouts: pModels.fast,
             ministerDefault: pModels.mid,
           },
         };
@@ -490,7 +490,7 @@ export function startUiServer({ config, store, backend, port = 7447, host = "127
           decisions,
           chat: readJsonFile(chatPath, []),
           chatQueue: chatQueue.getState(),
-          spies: readJsonFile(spiesPath, defaultSpies()),
+          scouts: readJsonFile(scoutsPath, defaultScouts()),
         });
         return;
       }
@@ -554,7 +554,7 @@ export function startUiServer({ config, store, backend, port = 7447, host = "127
         const task = store.createTask({
           repo: body.repo,
           priority: body.priority || "P1",
-          triageReason: "Added to Backlog by Monarch; awaiting Backlog Triage Spy ranking.",
+          triageReason: "Added to Backlog by Monarch; awaiting Backlog Triage Scout ranking.",
           userMessage: body.userMessage,
           researchSummary: body.researchSummary || "Queued via Regent Control Plane UI.",
           acceptanceCriteria: body.acceptanceCriteria || [],
@@ -573,30 +573,30 @@ export function startUiServer({ config, store, backend, port = 7447, host = "127
         return;
       }
 
-      const spyMatch = pathname.match(/^\/api\/spies\/([a-z-]+)\/sweep$/);
-      if (req.method === "POST" && spyMatch) {
-        const spyId = spyMatch[1];
-        const spies = readJsonFile(spiesPath, defaultSpies());
-        const spy = spies.find((s) => s.id === spyId);
-        if (!spy) throw new Error(`Unknown spy: "${spyId}"`);
+      const scoutMatch = pathname.match(/^\/api\/scouts\/([a-z-]+)\/sweep$/);
+      if (req.method === "POST" && scoutMatch) {
+        const scoutId = scoutMatch[1];
+        const scouts = readJsonFile(scoutsPath, defaultScouts());
+        const scout = scouts.find((s) => s.id === scoutId);
+        if (!scout) throw new Error(`Unknown scout: "${scoutId}"`);
 
-        spy.lastSweepAt = new Date().toISOString();
-        if (spyId === "monitor") {
+        scout.lastSweepAt = new Date().toISOString();
+        if (scoutId === "monitor") {
           const active = store.list().filter((t) => t.session && !t.session.reapedAt && t.session.pid);
-          spy.lastFinding = `Non-interrupting side-note sweep complete: ${active.length} active Minister(s) checked, 0 stuck/looping.`;
-        } else if (spyId === "decision-curator") {
+          scout.lastFinding = `Non-interrupting side-note sweep complete: ${active.length} active Minister(s) checked, 0 stuck/looping.`;
+        } else if (scoutId === "decision-curator") {
           const pending = store
             .list()
             .reduce((n, t) => n + t.decisionsLog.filter((d) => d.status === "PENDING").length, 0);
-          spy.lastFinding = `Curated Decision Queue holistically: ${pending} fresh card(s) enriched with verbatim Minister context; 0 newly stale.`;
-        } else if (spyId === "backlog-triage") {
+          scout.lastFinding = `Curated Decision Queue holistically: ${pending} fresh card(s) enriched with verbatim Minister context; 0 newly stale.`;
+        } else if (scoutId === "backlog-triage") {
           const queued = sortByPriority(store.list().filter((t) => t.state === "QUEUED"));
-          spy.lastFinding = queued.length
+          scout.lastFinding = queued.length
             ? `Re-triaged ${queued.length} Backlog item(s). Highest priority ready: ${queued[0].repo} (${queued[0].priority}).`
             : "Backlog is empty — all queued items dispatched.";
         }
-        writeJsonFile(spiesPath, spies);
-        sendJson(res, 200, spy);
+        writeJsonFile(scoutsPath, scouts);
+        sendJson(res, 200, scout);
         return;
       }
 
