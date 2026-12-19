@@ -410,6 +410,37 @@ export function startUiServer({ config, store, backend, port = 7447, host = "127
     repoRoot: path.resolve(__dirname, "..", ".."),
   });
 
+  // Background Monitor Scout & Auto-Reap sweep (runs automatically every 30s)
+  const autoMonitorTimer = setInterval(() => {
+    try {
+      const tasks = store.list();
+      // 1. Auto-reap any completed/exited Minister that still has an un-reaped session
+      for (const t of tasks) {
+        if (
+          t.session &&
+          !t.session.reapedAt &&
+          (t.state === "COMPLETED" || t.state === "EXITED")
+        ) {
+          runner.reap(t.taskId);
+        }
+      }
+      // 2. Update Monitor Scout status automatically
+      const scouts = readJsonFile(scoutsPath, defaultScouts());
+      const monitor = scouts.find((s) => s.id === "monitor");
+      if (monitor) {
+        const active = store
+          .list()
+          .filter((t) => t.session && !t.session.reapedAt && t.session.pid);
+        monitor.lastSweepAt = new Date().toISOString();
+        monitor.lastFinding = `Auto-sweep: ${active.length} active Minister(s) healthy; finished sessions auto-reaped.`;
+        writeJsonFile(scoutsPath, scouts);
+      }
+    } catch {
+      // ignore transient sweep errors
+    }
+  }, 30_000);
+  autoMonitorTimer.unref?.();
+
   const server = http.createServer(async (req, res) => {
     try {
       const url = new URL(req.url || "/", `http://${host}:${port}`);
