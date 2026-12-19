@@ -1,6 +1,7 @@
 import crypto from "node:crypto";
 import fs from "node:fs";
 import http from "node:http";
+import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { buildLosslessMinisterPrompt } from "../protocol/prompt-builder.js";
@@ -217,11 +218,36 @@ function sortByPriority(tasks) {
   });
 }
 
+function recommendedMaxMinisters() {
+  const ramGb = Math.round(os.totalmem() / 1024 ** 3);
+  if (ramGb <= 8) return 2;
+  if (ramGb <= 16) return 4;
+  if (ramGb <= 32) return 6;
+  return 8;
+}
+
 export function startUiServer({ config, store, backend, port = 7447, host = "127.0.0.1", demo = false }) {
   const stateDir = config.stateDirResolved;
   const chatPath = path.join(stateDir, "chat.json");
   const scoutsPath = path.join(stateDir, "scouts.json");
   const providerPath = path.join(stateDir, "provider.json");
+  const settingsPath = path.join(stateDir, "settings.json");
+  const machineRamGb = Math.round(os.totalmem() / 1024 ** 3);
+  const recommendedCap = recommendedMaxMinisters();
+
+  if (!fs.existsSync(settingsPath)) {
+    writeJsonFile(settingsPath, {
+      maxConcurrentMinisters: recommendedCap,
+      autoStartQueued: true,
+    });
+  }
+  const initialSettings = readJsonFile(settingsPath, {
+    maxConcurrentMinisters: recommendedCap,
+    autoStartQueued: true,
+  });
+  config.maxConcurrentMinisters = initialSettings.maxConcurrentMinisters;
+
+  let lastPromptedTaskId = null;
   const ledger = new TokenLedger(stateDir);
   const runner = new MinisterRunner({
     config,
@@ -238,6 +264,7 @@ export function startUiServer({ config, store, backend, port = 7447, host = "127
           "regent",
           `Minister on \`${evt.taskId}\` **EXITED** (code ${evt.code}) and was cleaned up (0 MB RAM).`
         );
+        maybeAdvanceQueue("slot-opened");
       }
     },
   });
@@ -401,6 +428,46 @@ export function startUiServer({ config, store, backend, port = 7447, host = "127
     return store.get(top.taskId);
   }
 
+  function maybeAdvanceQueue(reason = "slot-opened") {
+    const settings = readJsonFile(settingsPath, {
+      maxConcurrentMinisters: recommendedCap,
+      autoStartQueued: true,
+    });
+    config.maxConcurrentMinisters = settings.maxConcurrentMinisters;
+
+    const queued = sortByPriority(store.list().filter((t) => t.state === "QUEUED"));
+    if (queued.length === 0) return null;
+    if (runner.activeCount() >= config.maxConcurrentMinisters) return null;
+
+    const top = queued[0];
+    if (settings.autoStartQueued) {
+      try {
+        const dispatched = dispatchNextFromBacklog("dummy");
+        if (dispatched) {
+          const live = runner.getRunInfo(dispatched.taskId);
+          appendChat(
+            "regent",
+            `Auto-started next queued task **${dispatched.repo}** (${dispatched.priority}, \`${dispatched.taskId}\`, PID **${live?.pid}**) because a Minister slot opened.`
+          );
+          return dispatched;
+        }
+      } catch {
+        // concurrency cap hit concurrently
+      }
+      return null;
+    }
+
+    // Auto-start is off: politely ask the Monarch once per top task
+    if (lastPromptedTaskId !== top.taskId) {
+      lastPromptedTaskId = top.taskId;
+      appendChat(
+        "regent",
+        `A Minister slot opened up (${reason}). Would you like me to start working on the top Backlog task **${top.repo}** (${top.priority}, \`${top.taskId}\`)?`
+      );
+    }
+    return null;
+  }
+
   const voiceRouter = createRegentVoiceRouter({
     store,
     runner,
@@ -497,6 +564,34 @@ export function startUiServer({ config, store, backend, port = 7447, host = "127
         return;
       }
 
+      if (req.method === "POST" && pathname === "/api/settings") {
+        const body = await readJsonBody(req);
+        const current = readJsonFile(settingsPath, {
+          maxConcurrentMinisters: recommendedCap,
+          autoStartQueued: true,
+        });
+        const nextCap = Number.isFinite(Number(body.maxConcurrentMinisters))
+          ? Math.max(1, Math.min(12, Math.round(Number(body.maxConcurrentMinisters))))
+          : current.maxConcurrentMinisters;
+        const nextAutoStart =
+          typeof body.autoStartQueued === "boolean"
+            ? body.autoStartQueued
+            : current.autoStartQueued;
+        const next = {
+          maxConcurrentMinisters: nextCap,
+          autoStartQueued: nextAutoStart,
+        };
+        writeJsonFile(settingsPath, next);
+        config.maxConcurrentMinisters = next.maxConcurrentMinisters;
+        sendJson(res, 200, {
+          ok: true,
+          settings: next,
+          machineRamGb,
+          recommendedMaxMinisters: recommendedCap,
+        });
+        return;
+      }
+
       if (req.method === "GET" && pathname === "/api/state") {
         const tasks = store.list().map((t) => {
           const live = runner.getRunInfo(t.taskId);
@@ -525,6 +620,12 @@ export function startUiServer({ config, store, backend, port = 7447, host = "127
           demo: Boolean(demo),
           backend: config.backend,
           maxConcurrentMinisters: config.maxConcurrentMinisters,
+          settings: readJsonFile(settingsPath, {
+            maxConcurrentMinisters: recommendedCap,
+            autoStartQueued: true,
+          }),
+          machineRamGb,
+          recommendedMaxMinisters: recommendedCap,
           ministerMemoryCapMb: config.ministerMemoryCapMb,
           mcpGatewayUrl: config.agentSandbox?.mcpGatewayUrl || "http://127.0.0.1:7337/mcp",
           providers: config.providers || {},
