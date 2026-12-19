@@ -7,6 +7,7 @@ import { buildLosslessMinisterPrompt } from "../protocol/prompt-builder.js";
 import { RegentChatQueue } from "../runtime/chat-queue.js";
 import { MinisterRunner } from "../runtime/runner.js";
 import { TokenLedger } from "../store/tokens.js";
+import { createRegentVoiceRouter } from "../voice/bridge.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const INDEX_HTML_PATH = path.join(__dirname, "index.html");
@@ -400,10 +401,28 @@ export function startUiServer({ config, store, backend, port = 7447, host = "127
     return store.get(top.taskId);
   }
 
+  const voiceRouter = createRegentVoiceRouter({
+    store,
+    runner,
+    chatQueue,
+    appendChat,
+    dispatchNextFromBacklog,
+    repoRoot: path.resolve(__dirname, "..", ".."),
+  });
+
   const server = http.createServer(async (req, res) => {
     try {
       const url = new URL(req.url || "/", `http://${host}:${port}`);
       const pathname = url.pathname;
+
+      if (req.method === "GET" && pathname === "/api/health") {
+        sendJson(res, 200, { ok: true, app: "regent", port });
+        return;
+      }
+
+      if (await voiceRouter.handle(req, res, pathname)) {
+        return;
+      }
 
       if (req.method === "GET" && pathname === "/") {
         const html = fs.readFileSync(INDEX_HTML_PATH, "utf8");

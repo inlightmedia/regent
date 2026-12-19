@@ -87,6 +87,81 @@
         gap: 14px;
         min-width: 0;
       }
+      .voice-toggle-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 5px 11px;
+        border-radius: 999px;
+        font-size: 11.5px;
+        font-weight: 600;
+        border: 1px solid var(--border-strong);
+        background: var(--surface-2);
+        color: var(--text-2);
+      }
+      .voice-toggle-btn.on {
+        background: rgba(34, 197, 94, 0.14);
+        border-color: rgba(34, 197, 94, 0.45);
+        color: #86efac;
+      }
+      .voice-bar {
+        display: none;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 8px 12px;
+        margin-bottom: 8px;
+        border-radius: 9px;
+        border: 1px solid var(--border-strong);
+        background: var(--surface-2);
+        font-size: 12px;
+      }
+      .voice-bar.visible { display: flex; }
+      .voice-bar-left { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+      .voice-bar-right { display: flex; align-items: center; gap: 6px; }
+      .voice-pill {
+        font-family: var(--mono);
+        font-size: 11px;
+        padding: 2px 7px;
+        border-radius: 999px;
+        background: var(--bg);
+        border: 1px solid var(--border);
+        color: var(--text-2);
+      }
+      .voice-disclosure {
+        background: var(--bg);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        padding: 10px 12px;
+        font-size: 12px;
+        line-height: 1.5;
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+        margin-bottom: 12px;
+      }
+      .voice-verdict {
+        border-radius: 8px;
+        padding: 10px 12px;
+        font-size: 12px;
+        margin-bottom: 12px;
+        border: 1px solid var(--border-strong);
+      }
+      .voice-verdict.recommended { background: rgba(22, 163, 74, 0.14); border-color: rgba(34, 197, 94, 0.4); }
+      .voice-verdict.warning { background: rgba(217, 119, 6, 0.14); border-color: rgba(245, 158, 11, 0.4); }
+      .voice-verdict.unsupported { background: rgba(220, 38, 38, 0.14); border-color: rgba(248, 113, 113, 0.4); }
+      .voice-progress-track {
+        height: 7px;
+        background: var(--bg);
+        border-radius: 999px;
+        overflow: hidden;
+        margin: 6px 0 12px;
+      }
+      .voice-progress-fill {
+        height: 100%;
+        background: #3b82f6;
+        transition: width 0.2s ease;
+      }
       .provider-bar {
         display: inline-flex;
         align-items: center;
@@ -498,7 +573,13 @@
           <select id="model-select" aria-label="Regent model"></select>
         </div>
       </div>
-      <div class="metrics" id="top-metrics"></div>
+      <div style="display: flex; align-items: center; gap: 10px;">
+        <button class="voice-toggle-btn" id="voice-mode-btn" title="Local Voice Mode (opt-in)">
+          <span id="voice-mode-dot">🎙</span>
+          <span id="voice-mode-label">Voice: Off</span>
+        </button>
+        <div class="metrics" id="top-metrics"></div>
+      </div>
     </header>
 
     <main>
@@ -518,6 +599,19 @@
       <section class="chat-col">
         <div class="chat-scroll" id="chat-scroll"></div>
         <div class="composer-bar">
+          <div class="voice-bar" id="voice-bar">
+            <div class="voice-bar-left">
+              <button type="button" class="primary" id="voice-mic-btn">🎙 Talk</button>
+              <button type="button" id="voice-barge-btn">✋ Barge In</button>
+              <span class="voice-pill" id="voice-state-pill">idle</span>
+              <span class="voice-pill" id="voice-ram-pill">4B RAM: Unloaded</span>
+              <span id="voice-task-spinner" style="color: #93c5fd; font-size: 12px;"></span>
+            </div>
+            <div class="voice-bar-right">
+              <button type="button" class="ghost" id="voice-sleep-btn" title="Evict local AI models from RAM immediately">Free RAM</button>
+              <button type="button" class="danger" id="voice-stop-btn" title="Shut down local Voice Service (0 MB RAM)">Turn Off</button>
+            </div>
+          </div>
           <div class="queue-tray" id="queue-tray"></div>
           <div class="quick-row">
             <button class="chip" data-prompt="Dispatch next top-priority task from the backlog">Dispatch top P0</button>
@@ -574,6 +668,33 @@
           <button type="submit" class="primary">Add to Backlog</button>
         </div>
       </form>
+    </dialog>
+
+    <dialog id="voice-setup-dialog" style="max-width: 520px; width: 92vw;">
+      <div style="font-weight: 600; font-size: 15px; margin-bottom: 6px;">Local Voice Mode (Optional)</div>
+      <p style="margin: 0 0 12px; font-size: 12.5px; color: var(--text-2); line-height: 1.5;">
+        Voice Mode runs a small local 4B Talker ("Aaron") on your Mac via Ollama so conversations
+        stay private and sub-second while Regent handles heavy tool calls asynchronously.
+      </p>
+      <div class="voice-disclosure" id="voice-disclosure-box">
+        <div><strong>Disk space:</strong> ~3.6 GB (Ollama <code>qwen3:4b</code> + local speech models in an isolated folder)</div>
+        <div><strong>RAM while talking:</strong> ~3.5 GB (auto-frees to ~0 GB after 60s of silence, or instantly when turned off)</div>
+        <div><strong>Recommended hardware:</strong> Apple Silicon Mac (M1–M4) with 16 GB+ RAM</div>
+        <div><strong>Clean removal:</strong> Turn off anytime (0 MB RAM) or uninstall all local models in one click.</div>
+      </div>
+      <div class="voice-verdict" id="voice-verdict-box">Checking hardware…</div>
+      <div id="voice-progress-wrap" style="display: none;">
+        <div id="voice-progress-text" style="font-size: 12px; color: #93c5fd;"></div>
+        <div class="voice-progress-track"><div class="voice-progress-fill" id="voice-progress-fill" style="width: 0%;"></div></div>
+      </div>
+      <div id="voice-setup-error" style="display: none; color: #fca5a5; font-size: 12px; margin-bottom: 10px;"></div>
+      <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;">
+        <button type="button" class="danger" id="voice-uninstall-btn" style="display: none;">Remove Models &amp; Free Disk</button>
+        <div style="display: flex; gap: 8px; margin-left: auto;">
+          <button type="button" id="voice-setup-cancel">Cancel</button>
+          <button type="button" class="primary" id="voice-setup-confirm">I Understand — Install &amp; Enable</button>
+        </div>
+      </div>
     </dialog>
 
     <script>
@@ -1102,6 +1223,313 @@
       });
 
       fetchState();
+
+      // ---- LOCAL VOICE MODE (VOICE LIAISON INTEGRATION) ----
+      let voicePreflight = null;
+      let voiceWs = null;
+      let voiceAudioCtx = null;
+      let voiceActiveSource = null;
+      let voiceMediaStream = null;
+      let voiceProcessor = null;
+      let voiceChunks = [];
+      let voiceRecording = false;
+      let voiceSampleRate = 16000;
+
+      const voiceBtn = document.getElementById("voice-mode-btn");
+      const voiceLabel = document.getElementById("voice-mode-label");
+      const voiceBar = document.getElementById("voice-bar");
+      const voiceDialog = document.getElementById("voice-setup-dialog");
+      const voiceMicBtn = document.getElementById("voice-mic-btn");
+      const voiceStatePill = document.getElementById("voice-state-pill");
+      const voiceRamPill = document.getElementById("voice-ram-pill");
+      const voiceTaskSpinner = document.getElementById("voice-task-spinner");
+
+      async function refreshVoicePreflight() {
+        try {
+          const res = await fetch("/api/voice-setup/preflight");
+          voicePreflight = await res.json();
+          syncVoiceHeader();
+          return voicePreflight;
+        } catch {
+          return null;
+        }
+      }
+
+      function syncVoiceHeader() {
+        const running = Boolean(voicePreflight?.serviceRunning);
+        voiceBtn.classList.toggle("on", running);
+        voiceLabel.textContent = running ? "Voice: On" : "Voice: Off";
+        voiceBar.classList.toggle("visible", running);
+        if (running && (!voiceWs || voiceWs.readyState > 1)) {
+          connectVoiceWs(voicePreflight.voiceServiceWsUrl || "ws://127.0.0.1:8765/ws");
+        }
+      }
+
+      function renderVoiceDialog(pf) {
+        const box = document.getElementById("voice-verdict-box");
+        const uninstallBtn = document.getElementById("voice-uninstall-btn");
+        const confirmBtn = document.getElementById("voice-setup-confirm");
+        const errBox = document.getElementById("voice-setup-error");
+        errBox.style.display = "none";
+
+        box.className = `voice-verdict ${pf.verdict}`;
+        const headline =
+          pf.verdict === "recommended"
+            ? "✅ Your computer meets the recommended specs"
+            : pf.verdict === "warning"
+              ? "⚠️ Heads up before installing"
+              : "❌ Missing required dependency or disk space";
+        const warnHtml = pf.warnings?.length
+          ? `<ul style="margin: 6px 0 0; padding-left: 18px;">${pf.warnings.map((w) => `<li>${esc(w)}</li>`).join("")}</ul>`
+          : "";
+        box.innerHTML = `
+          <div style="font-weight: 600; margin-bottom: 4px;">${headline}</div>
+          <div>Detected: ${esc(pf.cpuModel)} · ${pf.totalRamGb} GB RAM · ${pf.freeDiskGb} GB free disk · Ollama: ${pf.ollamaInstalled ? "Installed" : "Not installed"}</div>
+          ${warnHtml}
+        `;
+        const isInstalled = pf.fullyInstalled || pf.venvInstalled;
+        uninstallBtn.style.display = isInstalled ? "inline-flex" : "none";
+        confirmBtn.disabled = pf.verdict === "unsupported";
+        confirmBtn.textContent = pf.serviceRunning
+          ? "Voice Mode Active"
+          : pf.fullyInstalled
+            ? "Start Voice Mode"
+            : "I Understand — Install & Enable";
+      }
+
+      async function streamVoiceSetup(endpoint) {
+        const wrap = document.getElementById("voice-progress-wrap");
+        const textEl = document.getElementById("voice-progress-text");
+        const fillEl = document.getElementById("voice-progress-fill");
+        const errBox = document.getElementById("voice-setup-error");
+        const confirmBtn = document.getElementById("voice-setup-confirm");
+        wrap.style.display = "block";
+        errBox.style.display = "none";
+        confirmBtn.disabled = true;
+
+        try {
+          const res = await fetch(`/api/voice-setup/${endpoint}`, { method: "POST" });
+          const reader = res.body.getReader();
+          const decoder = new TextDecoder();
+          let buf = "";
+          while (true) {
+            const { done, value } = await reader.read();
+            if (done) break;
+            buf += decoder.decode(value, { stream: true });
+            const chunks = buf.split("\n\n");
+            buf = chunks.pop() || "";
+            for (const c of chunks) {
+              const line = c.split("\n").find((l) => l.startsWith("data:"));
+              if (!line) continue;
+              const ev = JSON.parse(line.slice(5).trim());
+              if (ev.type === "setup.progress") {
+                textEl.textContent = `${ev.message} (${ev.percent}%)`;
+                fillEl.style.width = `${ev.percent}%`;
+              } else if (ev.type === "setup.error") {
+                errBox.textContent = ev.hint ? `${ev.message} — ${ev.hint}` : ev.message;
+                errBox.style.display = "block";
+              } else if (ev.type === "setup.completed") {
+                voicePreflight = ev.preflight;
+                textEl.textContent = ev.message;
+                fillEl.style.width = "100%";
+                syncVoiceHeader();
+                if (endpoint === "install" && ev.preflight.serviceRunning) {
+                  setTimeout(() => voiceDialog.close(), 650);
+                } else {
+                  renderVoiceDialog(ev.preflight);
+                }
+              }
+            }
+          }
+        } catch (err) {
+          errBox.textContent = String(err);
+          errBox.style.display = "block";
+        } finally {
+          confirmBtn.disabled = false;
+        }
+      }
+
+      voiceBtn.addEventListener("click", async () => {
+        const pf = await refreshVoicePreflight();
+        if (!pf) return;
+        document.getElementById("voice-progress-wrap").style.display = "none";
+        renderVoiceDialog(pf);
+        voiceDialog.showModal();
+      });
+      document.getElementById("voice-setup-cancel").addEventListener("click", () => voiceDialog.close());
+      document.getElementById("voice-setup-confirm").addEventListener("click", async () => {
+        if (voicePreflight?.fullyInstalled && !voicePreflight?.serviceRunning) {
+          const res = await fetch("/api/voice-setup/start", { method: "POST" });
+          const data = await res.json();
+          if (data.preflight) {
+            voicePreflight = data.preflight;
+            syncVoiceHeader();
+          }
+          voiceDialog.close();
+        } else if (!voicePreflight?.serviceRunning) {
+          await streamVoiceSetup("install");
+        } else {
+          voiceDialog.close();
+        }
+      });
+      document.getElementById("voice-uninstall-btn").addEventListener("click", async () => {
+        if (!confirm("Stop Voice Mode and delete the local Ollama model & Python venv (~3.6 GB)?")) return;
+        disconnectVoiceWs();
+        await streamVoiceSetup("uninstall");
+      });
+
+      document.getElementById("voice-sleep-btn").addEventListener("click", async () => {
+        await fetch("/api/voice-setup/sleep", { method: "POST" });
+        voiceRamPill.textContent = "4B RAM: Unloaded";
+      });
+      document.getElementById("voice-stop-btn").addEventListener("click", async () => {
+        disconnectVoiceWs();
+        const res = await fetch("/api/voice-setup/stop", { method: "POST" });
+        const data = await res.json();
+        if (data.preflight) voicePreflight = data.preflight;
+        syncVoiceHeader();
+      });
+
+      function connectVoiceWs(wsUrl) {
+        disconnectVoiceWs();
+        voiceWs = new WebSocket(wsUrl);
+        voiceWs.onopen = () => {
+          voiceWs.send(
+            JSON.stringify({
+              type: "session.init",
+              config: {
+                appId: "regent",
+                appName: "Regent",
+                persona: "You are Aaron, the concise doorstep voice liaison for Regent (Monarch -> Regent -> Ministers).",
+                capabilities: [
+                  "Check Regent fleet status, active Ministers, and Decision Cards",
+                  "Dispatch top-priority Backlog tasks",
+                  "Reap finished Ministers to free RAM",
+                  "Forward instructions to Regent's Monarch chat queue",
+                ],
+                butlerBaseUrl: `${location.origin}/api/voice-butler`,
+              },
+            })
+          );
+        };
+        voiceWs.onmessage = (ev) => {
+          const msg = JSON.parse(ev.data);
+          if (msg.type === "state.changed") {
+            voiceStatePill.textContent = msg.state;
+            voiceRamPill.textContent = msg.modelLoaded ? "4B RAM: Loaded" : "4B RAM: Unloaded";
+          } else if (msg.type === "task.updated") {
+            const t = msg.task;
+            voiceTaskSpinner.textContent =
+              t.status === "running" || t.status === "queued"
+                ? `⏳ ${t.progressLabel}`
+                : t.status === "needs_input"
+                  ? `❓ ${t.question}`
+                  : "";
+          } else if (msg.type === "ui.payload" && msg.payload?.refreshRegentState) {
+            fetchState();
+          } else if (msg.type === "audio.output" && msg.base64) {
+            playVoiceWav(msg.base64);
+          }
+        };
+        voiceWs.onclose = () => {
+          voiceStatePill.textContent = "disconnected";
+        };
+      }
+
+      function disconnectVoiceWs() {
+        stopVoiceAudio();
+        if (voiceWs) {
+          try { voiceWs.close(); } catch {}
+          voiceWs = null;
+        }
+      }
+
+      function stopVoiceAudio() {
+        if (voiceActiveSource) {
+          try { voiceActiveSource.stop(); } catch {}
+          voiceActiveSource = null;
+        }
+      }
+
+      async function playVoiceWav(b64) {
+        stopVoiceAudio();
+        if (!voiceAudioCtx) voiceAudioCtx = new AudioContext();
+        if (voiceAudioCtx.state === "suspended") await voiceAudioCtx.resume();
+        const bin = atob(b64);
+        const bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        const buf = await voiceAudioCtx.decodeAudioData(bytes.buffer);
+        const src = voiceAudioCtx.createBufferSource();
+        src.buffer = buf;
+        src.connect(voiceAudioCtx.destination);
+        voiceActiveSource = src;
+        src.start();
+      }
+
+      function encodeVoiceWav(chunks, rate) {
+        const len = chunks.reduce((a, c) => a + c.length, 0);
+        const ab = new ArrayBuffer(44 + len * 2);
+        const v = new DataView(ab);
+        const ws = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+        ws(0, "RIFF"); v.setUint32(4, 36 + len * 2, true); ws(8, "WAVE");
+        ws(12, "fmt "); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+        v.setUint32(24, rate, true); v.setUint32(28, rate * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true);
+        ws(36, "data"); v.setUint32(40, len * 2, true);
+        let off = 44;
+        for (const ch of chunks) {
+          for (let i = 0; i < ch.length; i++) {
+            const s = Math.max(-1, Math.min(1, ch[i]));
+            v.setInt16(off, s < 0 ? s * 0x8000 : s * 0x7fff, true);
+            off += 2;
+          }
+        }
+        const bytes = new Uint8Array(ab);
+        let bin = "";
+        for (let i = 0; i < bytes.length; i += 0x8000) {
+          bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+        }
+        return btoa(bin);
+      }
+
+      voiceMicBtn.addEventListener("click", async () => {
+        if (!voiceWs || voiceWs.readyState !== 1) return;
+        if (!voiceRecording) {
+          stopVoiceAudio();
+          voiceWs.send(JSON.stringify({ type: "barge_in" }));
+          if (!voiceAudioCtx) {
+            voiceAudioCtx = new AudioContext({ sampleRate: 16000 });
+            voiceSampleRate = voiceAudioCtx.sampleRate;
+          }
+          if (voiceAudioCtx.state === "suspended") await voiceAudioCtx.resume();
+          voiceMediaStream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
+          const src = voiceAudioCtx.createMediaStreamSource(voiceMediaStream);
+          voiceProcessor = voiceAudioCtx.createScriptProcessor(4096, 1, 1);
+          voiceChunks = [];
+          voiceRecording = true;
+          voiceProcessor.onaudioprocess = (e) => {
+            if (voiceRecording) voiceChunks.push(new Float32Array(e.inputBuffer.getChannelData(0)));
+          };
+          src.connect(voiceProcessor);
+          voiceProcessor.connect(voiceAudioCtx.destination);
+          voiceWs.send(JSON.stringify({ type: "speech.started" }));
+          voiceMicBtn.textContent = "⏹ Stop & Send";
+        } else {
+          voiceRecording = false;
+          const b64 = encodeVoiceWav(voiceChunks, voiceSampleRate);
+          voiceProcessor?.disconnect();
+          voiceMediaStream?.getTracks().forEach((t) => t.stop());
+          voiceChunks = [];
+          voiceWs.send(JSON.stringify({ type: "audio.input", format: "wav", base64: b64 }));
+          voiceMicBtn.textContent = "🎙 Talk";
+        }
+      });
+
+      document.getElementById("voice-barge-btn").addEventListener("click", () => {
+        stopVoiceAudio();
+        if (voiceWs?.readyState === 1) voiceWs.send(JSON.stringify({ type: "barge_in" }));
+      });
+
+      refreshVoicePreflight();
     </script>
   </body>
 </html>

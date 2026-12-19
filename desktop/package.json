@@ -1,0 +1,13 @@
+{
+  "name": "regent-desktop",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Lightweight Tauri v2 native desktop wrapper for Regent",
+  "scripts": {
+    "dev": "tauri dev",
+    "build": "tauri build"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.2.0"
+  }
+}

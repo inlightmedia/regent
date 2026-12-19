@@ -10,6 +10,8 @@ config/regent.local.json
 
 # Dependencies & editor noise
 node_modules/
+desktop/node_modules/
+desktop/src-tauri/target/
 .DS_Store
 *.swp
 .vscode/
