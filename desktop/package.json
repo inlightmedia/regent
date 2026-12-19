@@ -4,6 +4,7 @@
   "private": true,
   "description": "Lightweight Tauri v2 native desktop wrapper for Regent",
   "scripts": {
+    "tauri": "tauri",
     "dev": "tauri dev",
     "build": "tauri build"
   },
